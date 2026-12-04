@@ -1252,6 +1252,12 @@
   // ---------- 传输 ----------
   function renderTransfers() {
     const draft = state.syncDraft
+    const remotes = remotesList()
+    if (!draft.srcRemote && remotes.length) draft.srcRemote = remotes[0].name
+    if (!draft.dstRemote && remotes.length) {
+      const other = remotes.find((item) => item.name !== draft.srcRemote)
+      draft.dstRemote = (other || remotes[0]).name
+    }
     view.innerHTML =
       '<div class="grid cols-2">' +
         '<div class="card"><div class="card-head"><h3>新建同步任务</h3><span class="sub">任务将进入队列，一次运行一个</span></div>' +
@@ -1265,8 +1271,8 @@
               '<option value="copy"' + (draft.mode === 'copy' ? ' selected' : '') + '>增量复制（保留目标文件）</option></select></div>' +
             '<div class="field"><label>限速</label><input name="bwlimit" value="' + esc(draft.bwlimit) + '" placeholder="留空或 5M、500K" list="bw-options" autocomplete="off" />' +
               '<datalist id="bw-options"><option value="off">不限速</option><option value="1M">1 MB/s</option><option value="5M">5 MB/s</option><option value="10M">10 MB/s</option></datalist></div>' +
-            '<div class="field"><label>包含规则（include）</label><input name="include" value="' + esc(draft.include) + '" placeholder="*.jpg,*.png" autocomplete="off" /></div>' +
-            '<div class="field"><label>排除规则（exclude）</label><input name="exclude" value="' + esc(draft.exclude) + '" placeholder="*.tmp,node_modules/**" autocomplete="off" /></div>' +
+            '<div class="field"><label>包含规则（include）</label><input name="include" value="' + esc(draft.include) + '" placeholder="**/*.jpg,**/*.png" autocomplete="off" /></div>' +
+            '<div class="field"><label>排除规则（exclude）</label><input name="exclude" value="' + esc(draft.exclude) + '" placeholder="**/*.tmp,**/node_modules/**" autocomplete="off" /></div>' +
             '<div class="full toolbar"><label class="check"><input type="checkbox" name="dryRun"' + (draft.dryRun ? ' checked' : '') + ' />试运行（只统计，不传输文件）</label>' +
               '<div class="spacer"></div>' +
               '<button type="button" class="btn small ghost" data-act="swap-sync">' + icon('swap') + '交换源与目标</button>' +
@@ -1918,6 +1924,7 @@
         toast('计划任务已创建')
         const box = $('sch-form-box')
         if (box) box.hidden = true
+        form.reset()
         await loadSchedules()
         return
       }
