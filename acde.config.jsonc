@@ -20,7 +20,7 @@
   "actions": [
     {
       "name": "get_status",
-      "description": "Return whether the bundled rclone RC daemon is ready, its version, data directory and configured remotes.",
+      "description": "Return whether the bundled rclone RC daemon is ready, its version, data directory, live job and configured remotes.",
       "inputSchema": { "type": "object", "properties": {} },
       "outputSchema": {
         "type": "object",
@@ -29,8 +29,11 @@
           "phase": { "type": "string" },
           "message": { "type": "string" },
           "version": { "type": "string" },
+          "rcPort": { "type": "number" },
           "dataDir": { "type": "string" },
-          "remotes": { "type": "array" }
+          "remotes": { "type": "array" },
+          "active": { "type": ["object", "null"] },
+          "queue": { "type": "array" }
         }
       },
       "annotations": { "destructive": false, "toolRisk": "readOnly" }
@@ -67,8 +70,43 @@
       "annotations": { "destructive": false, "toolRisk": "risky" }
     },
     {
+      "name": "update_remote",
+      "description": "Change the base directory of an existing remote. The remote name and rclone config entry stay the same.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "path": { "type": "string" }
+        },
+        "required": ["name", "path"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "basePath": { "type": "string" },
+          "updatedAt": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "delete_remote",
+      "description": "Remove a remote from rclone config and app metadata. Files on disk are not deleted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "name": { "type": "string" } },
+        "required": ["name"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "ok": { "type": "boolean" } }
+      },
+      "annotations": { "destructive": true, "toolRisk": "risky" }
+    },
+    {
       "name": "browse",
-      "description": "List files and directories of a remote under a relative path.",
+      "description": "List files and directories of a remote under a relative path, with sizes and modification times.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -83,14 +121,15 @@
           "remote": { "type": "string" },
           "path": { "type": "string" },
           "absPath": { "type": "string" },
-          "entries": { "type": "array" }
+          "entries": { "type": "array" },
+          "summary": { "type": "object" }
         }
       },
       "annotations": { "destructive": false, "toolRisk": "readOnly" }
     },
     {
       "name": "start_sync",
-      "description": "Start an asynchronous rclone sync from one remote/path to another. Progress is reported by get_job.",
+      "description": "Queue an asynchronous rclone sync or copy between two remotes. Use get_job for live progress; only one job runs at a time.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -98,8 +137,11 @@
           "srcPath": { "type": "string" },
           "dstRemote": { "type": "string" },
           "dstPath": { "type": "string" },
+          "mode": { "type": "string", "enum": ["sync", "copy"] },
           "dryRun": { "type": "boolean" },
-          "bwlimit": { "type": "string" }
+          "bwlimit": { "type": "string" },
+          "include": { "type": "string" },
+          "exclude": { "type": "string" }
         },
         "required": ["srcRemote", "dstRemote"]
       },
@@ -109,7 +151,8 @@
           "id": { "type": "string" },
           "status": { "type": "string" },
           "srcLabel": { "type": "string" },
-          "dstLabel": { "type": "string" }
+          "dstLabel": { "type": "string" },
+          "progress": { "type": "object" }
         }
       },
       "annotations": { "destructive": false, "toolRisk": "risky" }
@@ -134,15 +177,300 @@
       "annotations": { "destructive": false, "toolRisk": "readOnly" }
     },
     {
+      "name": "stop_job",
+      "description": "Cancel a queued or running job. Partially transferred files stay on disk.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "required": ["id"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": true, "toolRisk": "risky" }
+    },
+    {
+      "name": "retry_job",
+      "description": "Re-queue a finished job with the same source, destination and options.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "required": ["id"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "delete_job",
+      "description": "Delete one finished job from the local history database.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "required": ["id"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "ok": { "type": "boolean" } }
+      },
+      "annotations": { "destructive": true, "toolRisk": "risky" }
+    },
+    {
+      "name": "get_queue",
+      "description": "Return the currently running job and the jobs waiting in the queue.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "queue": { "type": "array" },
+          "active": { "type": ["object", "null"] }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "readOnly" }
+    },
+    {
       "name": "get_history",
-      "description": "Return recent sync jobs, newest first, including success/error and transferred bytes.",
+      "description": "Return recent sync jobs, newest first, including status and transferred bytes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": { "type": "number" },
+          "status": { "type": "string", "enum": ["queued", "running", "success", "error", "stopped", "dry-run"] }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "jobs": { "type": "array" } }
+      },
+      "annotations": { "destructive": false, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "get_errors",
+      "description": "Return recent task failures and error lines from the rclone log.",
       "inputSchema": {
         "type": "object",
         "properties": { "limit": { "type": "number" } }
       },
       "outputSchema": {
         "type": "object",
-        "properties": { "jobs": { "type": "array" } }
+        "properties": { "errors": { "type": "array" } }
+      },
+      "annotations": { "destructive": false, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "get_dashboard",
+      "description": "Return aggregate statistics: job totals, success rate, seven-day activity and recent jobs.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "totals": { "type": "object" },
+          "days": { "type": "array" },
+          "recent": { "type": "array" },
+          "queue": { "type": "array" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "get_settings",
+      "description": "Return app settings: history limit, stats interval, default bandwidth limit, auto restart and theme.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "historyLimit": { "type": "number" },
+          "statsIntervalMs": { "type": "number" },
+          "defaultBwlimit": { "type": "string" },
+          "autoRestart": { "type": "boolean" },
+          "theme": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "update_settings",
+      "description": "Update one or more app settings. Omitted fields keep their current value.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "historyLimit": { "type": "number" },
+          "statsIntervalMs": { "type": "number" },
+          "defaultBwlimit": { "type": "string" },
+          "autoRestart": { "type": "boolean" },
+          "theme": { "type": "string", "enum": ["dark", "light", "auto"] }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "historyLimit": { "type": "number" },
+          "statsIntervalMs": { "type": "number" },
+          "defaultBwlimit": { "type": "string" },
+          "autoRestart": { "type": "boolean" },
+          "theme": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "mkdir",
+      "description": "Create a folder inside a remote at the given relative parent path.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "remote": { "type": "string" },
+          "path": { "type": "string" },
+          "name": { "type": "string" }
+        },
+        "required": ["remote", "name"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "remote": { "type": "string" },
+          "path": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "delete_entry",
+      "description": "Delete a file or a whole directory inside a remote. This cannot be undone.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "remote": { "type": "string" },
+          "path": { "type": "string" }
+        },
+        "required": ["remote", "path"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "ok": { "type": "boolean" } }
+      },
+      "annotations": { "destructive": true, "toolRisk": "risky" }
+    },
+    {
+      "name": "about_remote",
+      "description": "Return disk usage (total, used, free) for the directory behind a remote.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "remote": { "type": "string" } },
+        "required": ["remote"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "remote": { "type": "string" },
+          "total": { "type": "number" },
+          "used": { "type": "number" },
+          "free": { "type": "number" },
+          "trashed": { "type": "number" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "list_schedules",
+      "description": "List scheduled sync jobs with interval, enabled state and next run time.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "schedules": { "type": "array" } }
+      },
+      "annotations": { "destructive": false, "toolRisk": "readOnly" }
+    },
+    {
+      "name": "create_schedule",
+      "description": "Create a recurring sync/copy schedule. The job is queued automatically every intervalMinutes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "srcRemote": { "type": "string" },
+          "srcPath": { "type": "string" },
+          "dstRemote": { "type": "string" },
+          "dstPath": { "type": "string" },
+          "mode": { "type": "string", "enum": ["sync", "copy"] },
+          "dryRun": { "type": "boolean" },
+          "bwlimit": { "type": "string" },
+          "include": { "type": "string" },
+          "exclude": { "type": "string" },
+          "intervalMinutes": { "type": "number" },
+          "enabled": { "type": "boolean" }
+        },
+        "required": ["srcRemote", "dstRemote"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "intervalMinutes": { "type": "number" },
+          "enabled": { "type": "boolean" },
+          "nextRunAt": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "delete_schedule",
+      "description": "Delete a scheduled job. Existing job history is kept.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "required": ["id"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": { "ok": { "type": "boolean" } }
+      },
+      "annotations": { "destructive": true, "toolRisk": "risky" }
+    },
+    {
+      "name": "run_schedule",
+      "description": "Run a scheduled job immediately, in addition to its regular interval.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "required": ["id"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string" }
+        }
+      },
+      "annotations": { "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "get_diagnostics",
+      "description": "Return daemon diagnostics: version, pid, uptime, data paths, database size, rclone config dump and log tail.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string" },
+          "phase": { "type": "string" },
+          "pid": { "type": ["number", "null"] },
+          "rcPort": { "type": "number" },
+          "dataDir": { "type": "string" },
+          "dbFile": { "type": "string" },
+          "dbSize": { "type": "number" },
+          "config": { "type": ["object", "null"] },
+          "log": { "type": "array" }
+        }
       },
       "annotations": { "destructive": false, "toolRisk": "readOnly" }
     }

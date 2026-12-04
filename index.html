@@ -1,912 +1,2029 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>rclone 同步台</title>
 <style>
-  :root {
+  :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #0b0e17;
-    --panel: #111624;
-    --panel-2: #151b2d;
-    --line: rgba(140, 160, 220, .16);
-    --text: #e8edfb;
+    --bg: #080b13;
+    --bg-glow: #16224a;
+    --panel: rgba(17, 23, 38, .82);
+    --panel-solid: #111726;
+    --panel-2: #161d30;
+    --line: rgba(138, 158, 214, .16);
+    --line-strong: rgba(138, 158, 214, .3);
+    --text: #e9eefb;
     --muted: #93a2c4;
+    --faint: #69789a;
     --accent: #6d8dff;
     --accent-2: #a06bff;
+    --accent-soft: rgba(109, 141, 255, .14);
     --ok: #41d19a;
+    --ok-soft: rgba(65, 209, 154, .13);
     --warn: #ffc857;
+    --warn-soft: rgba(255, 200, 87, .14);
     --bad: #ff6b81;
+    --bad-soft: rgba(255, 107, 129, .13);
+    --shadow: 0 18px 50px rgba(0, 0, 0, .38);
+    --radius: 14px;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #eef2f9;
+    --bg-glow: #dbe4ff;
+    --panel: rgba(255, 255, 255, .9);
+    --panel-solid: #ffffff;
+    --panel-2: #f4f7fd;
+    --line: rgba(48, 67, 112, .14);
+    --line-strong: rgba(48, 67, 112, .26);
+    --text: #18213a;
+    --muted: #5d6c8c;
+    --faint: #8492ad;
+    --accent: #4f6ef7;
+    --accent-2: #8a4df0;
+    --accent-soft: rgba(79, 110, 247, .1);
+    --ok: #0f9f6e;
+    --ok-soft: rgba(15, 159, 110, .1);
+    --warn: #b97a00;
+    --warn-soft: rgba(185, 122, 0, .12);
+    --bad: #d63a52;
+    --bad-soft: rgba(214, 58, 82, .1);
+    --shadow: 0 18px 40px rgba(35, 52, 88, .16);
     --radius: 14px;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
-    margin: 0; min-height: 100vh; color: var(--text);
-    background: radial-gradient(circle at 12% -10%, #1c2a54 0%, #0a0d18 42%, #06080f 100%);
-    font: 14px/1.55 system-ui, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif;
+    margin: 0; color: var(--text); background: var(--bg);
+    background-image: radial-gradient(circle at 12% -8%, var(--bg-glow) 0%, transparent 44%);
+    font: 14px/1.55 system-ui, -apple-system, "Segoe UI", "Noto Sans SC", "PingFang SC", sans-serif;
+    overflow: hidden;
   }
-  button, input, select { font: inherit; color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  a { color: var(--accent); text-decoration: none; }
+  code, .mono, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .app { display: flex; flex-direction: column; height: 100vh; }
+
   header.top {
-    display: flex; align-items: center; gap: 14px; padding: 14px 22px;
-    border-bottom: 1px solid var(--line); background: rgba(9, 12, 22, .72); backdrop-filter: blur(10px);
+    display: flex; align-items: center; gap: 14px; padding: 12px 20px;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--panel-solid) 72%, transparent);
+    backdrop-filter: blur(14px); z-index: 20;
   }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
   .logo {
     width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
-    background: linear-gradient(135deg, rgba(109,141,255,.28), rgba(160,107,255,.25));
-    border: 1px solid rgba(140,160,255,.35); color: #cfe0ff;
+    background: linear-gradient(135deg, rgba(109,141,255,.28), rgba(160,107,255,.26));
+    border: 1px solid rgba(140,160,255,.35); color: #cfe0ff; flex: none;
   }
-  .titles h1 { margin: 0; font-size: 17px; letter-spacing: .3px; }
-  .titles p { margin: 1px 0 0; color: var(--muted); font-size: 12px; }
-  .top .spacer { flex: 1; }
-  .chip {
-    display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px;
-    border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--muted); font-size: 12px;
+  .logo .ic { width: 21px; height: 21px; }
+  .titles h1 { margin: 0; font-size: 16px; letter-spacing: .2px; white-space: nowrap; }
+  .titles p { margin: 0; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+  header.top .spacer { flex: 1; }
+  .status-chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 12px; color: var(--muted);
+    white-space: nowrap;
   }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-  .dot.ok { background: var(--ok); box-shadow: 0 0 10px rgba(65,209,154,.7); }
-  .dot.bad { background: var(--bad); box-shadow: 0 0 10px rgba(255,107,129,.6); }
-  .dot.warn { background: var(--warn); }
-  .layout { flex: 1; display: grid; grid-template-columns: 288px minmax(0, 1fr); min-height: 0; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 10px rgba(65,209,154,.75); }
+  .dot.bad { background: var(--bad); box-shadow: 0 0 10px rgba(255,107,129,.65); }
+  .dot.warn { background: var(--warn); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  .layout { flex: 1; display: grid; grid-template-columns: 276px minmax(0, 1fr); min-height: 0; }
   aside {
-    border-right: 1px solid var(--line); background: rgba(11, 15, 27, .55); padding: 16px 14px;
-    display: flex; flex-direction: column; min-height: 0;
+    border-right: 1px solid var(--line); padding: 14px 12px 10px; display: flex; flex-direction: column;
+    gap: 10px; min-height: 0; background: color-mix(in srgb, var(--panel-solid) 40%, transparent);
   }
-  .side-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 4px 12px; }
-  .side-head h2 { margin: 0; font-size: 12px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px;
-    border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text);
-    transition: .15s ease; white-space: nowrap;
+  .nav { display: flex; flex-direction: column; gap: 3px; }
+  .nav button {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 11px; border: 0;
+    border-radius: 10px; background: transparent; color: var(--muted); font-size: 13px; text-align: left;
+    transition: .14s ease;
   }
-  .btn:hover { background: rgba(255,255,255,.08); border-color: rgba(140,160,255,.35); }
-  .btn.primary { background: linear-gradient(135deg, #5b7cff, #9a63ff); border: 0; color: #fff; font-weight: 600; }
-  .btn.primary:disabled { opacity: .5; cursor: not-allowed; }
-  .btn.small { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-  .btn.danger { color: #ffb3bf; border-color: rgba(255,107,129,.35); }
-  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
-  .remote-list { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
+  .nav button:hover { background: rgba(255,255,255,.05); color: var(--text); }
+  .nav button.active { background: var(--accent-soft); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px rgba(109,141,255,.28); }
+  .nav button.active .ic { color: var(--accent); }
+  .nav .badge {
+    margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 999px; text-align: center;
+    background: rgba(255,255,255,.08); font-size: 10.5px; color: var(--muted); font-weight: 500;
+  }
+  .nav button.active .badge { background: rgba(109,141,255,.22); color: #c8d6ff; }
+  .side-head { display: flex; align-items: center; justify-content: space-between; margin: 6px 4px 0; }
+  .side-head h2 { margin: 0; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+  .remote-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 7px; padding: 2px 2px 6px; }
   .remote-card {
-    text-align: left; width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line);
-    background: rgba(255,255,255,.025); color: var(--text); transition: .15s ease; position: relative;
+    width: 100%; text-align: left; padding: 10px 11px; border-radius: 11px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.02); color: var(--text); transition: .14s ease; position: relative;
   }
-  .remote-card:hover { background: rgba(109,141,255,.1); border-color: rgba(109,141,255,.4); }
-  .remote-card.active { background: rgba(109,141,255,.16); border-color: rgba(109,141,255,.6); box-shadow: 0 0 0 1px rgba(109,141,255,.25) inset; }
-  .remote-card .name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
-  .remote-card .path { margin-top: 5px; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .remote-card .tag { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(65,209,154,.12); color: #8ff0c7; border: 1px solid rgba(65,209,154,.25); }
-  .side-empty { color: var(--muted); font-size: 12px; padding: 18px 10px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+  .remote-card:hover { border-color: var(--line-strong); background: rgba(109,141,255,.07); }
+  .remote-card.active { border-color: rgba(109,141,255,.55); background: rgba(109,141,255,.13); }
+  .remote-card .rc-top { display: flex; align-items: center; gap: 7px; }
+  .remote-card .rc-name { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .remote-card .rc-edit {
+    margin-left: auto; border: 0; background: transparent; color: var(--faint); padding: 2px; border-radius: 6px;
+    display: inline-grid; place-items: center; opacity: 0; transition: .14s ease;
+  }
+  .remote-card:hover .rc-edit { opacity: 1; }
+  .remote-card .rc-edit:hover { color: var(--text); background: rgba(255,255,255,.08); }
+  .remote-card .rc-edit .ic { width: 14px; height: 14px; }
+  .remote-card .rc-path {
+    margin-top: 3px; color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .remote-card .rc-usage { margin-top: 7px; height: 4px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .remote-card .rc-usage span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .remote-card .rc-meta { margin-top: 4px; font-size: 10px; color: var(--faint); display: flex; justify-content: space-between; }
+  .side-empty { color: var(--muted); font-size: 12px; padding: 18px 10px; text-align: center; border: 1px dashed var(--line); border-radius: 11px; }
+  .side-foot { border-top: 1px solid var(--line); padding-top: 9px; font-size: 10.5px; color: var(--faint); display: flex; justify-content: space-between; gap: 8px; }
+
   main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-  .tabs { display: flex; gap: 6px; padding: 12px 20px 0; border-bottom: 1px solid var(--line); }
-  .tab {
-    padding: 10px 16px; border: 0; background: transparent; color: var(--muted); border-radius: 10px 10px 0 0;
-    border-bottom: 2px solid transparent; font-weight: 500;
+  .page-head {
+    display: flex; align-items: flex-end; gap: 14px; padding: 18px 24px 12px; border-bottom: 1px solid var(--line);
+    flex: none;
   }
-  .tab:hover { color: var(--text); background: rgba(255,255,255,.03); }
-  .tab.active { color: #dce6ff; border-bottom-color: var(--accent); background: rgba(109,141,255,.07); }
-  .tab .badge { margin-left: 6px; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--muted); }
-  .content { flex: 1; min-height: 0; overflow: auto; padding: 18px 20px 28px; }
-  .panel { background: rgba(17,22,36,.72); border: 1px solid var(--line); border-radius: var(--radius); }
-  .panel-head { display: flex; align-items: center; gap: 10px; padding: 13px 15px; border-bottom: 1px solid var(--line); }
-  .panel-head h3 { margin: 0; font-size: 14px; }
-  .panel-head .spacer { flex: 1; }
-  .panel-body { padding: 15px; }
+  .page-head h2 { margin: 0; font-size: 19px; letter-spacing: .2px; }
+  .page-head p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .page-head .spacer { flex: 1; }
+  .page-head .head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .content { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px 30px; }
+  .content > * + * { margin-top: 16px; }
+
+  .banner {
+    display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 11px;
+    border: 1px solid rgba(255,107,129,.4); background: var(--bad-soft); color: var(--text); font-size: 12.5px;
+  }
+  .banner.warn { border-color: rgba(255,200,87,.4); background: var(--warn-soft); }
+  .banner .spacer { flex: 1; }
+  .banner[hidden] { display: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 13px;
+    border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.04);
+    color: var(--text); font-size: 13px; transition: .14s ease; white-space: nowrap;
+  }
+  .btn:hover { background: rgba(255,255,255,.09); border-color: var(--line-strong); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn .ic { width: 15px; height: 15px; }
+  .btn.primary { background: linear-gradient(135deg, #5b7cff, #9a63ff); border: 0; color: #fff; font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.small { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); background: rgba(255,255,255,.06); }
+  .btn.danger { color: var(--bad); border-color: rgba(255,107,129,.35); }
+  .btn.danger:hover { background: var(--bad-soft); }
+  .btn.ok { color: var(--ok); border-color: rgba(65,209,154,.35); }
+  .btn.ok:hover { background: var(--ok-soft); }
+  .btn.icon { padding: 7px; }
+  .btn.icon .ic { width: 17px; height: 17px; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    backdrop-filter: blur(8px); overflow: hidden;
+  }
+  .card-head { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+  .card-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .card-head .sub { color: var(--faint); font-size: 11.5px; }
+  .card-head .spacer { flex: 1; }
+  .card-body { padding: 16px; }
+  .card-body.tight { padding: 10px 12px; }
+  .grid { display: grid; gap: 14px; }
+  .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .span-2 { grid-column: span 2; }
   .muted { color: var(--muted); }
+  .faint { color: var(--faint); }
   .small { font-size: 12px; }
-  .crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; }
-  .crumb button { border: 0; background: transparent; color: #b9c8ea; padding: 2px 5px; border-radius: 6px; }
-  .crumb button:hover { background: rgba(255,255,255,.07); }
+  .tiny { font-size: 11px; }
+  .nowrap { white-space: nowrap; }
+  .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .hero { display: flex; align-items: center; gap: 16px; padding: 18px 20px; }
+  .hero .big-dot { width: 13px; height: 13px; border-radius: 50%; background: var(--faint); flex: none; }
+  .hero .big-dot.ok { background: var(--ok); box-shadow: 0 0 18px rgba(65,209,154,.8); }
+  .hero .big-dot.bad { background: var(--bad); box-shadow: 0 0 18px rgba(255,107,129,.7); }
+  .hero .big-dot.warn { background: var(--warn); }
+  .hero h3 { margin: 0; font-size: 17px; }
+  .hero p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .hero .spacer { flex: 1; }
+  .hero-meta { display: flex; gap: 22px; flex-wrap: wrap; }
+  .hero-meta div { text-align: right; }
+  .hero-meta b { display: block; font-size: 15px; font-weight: 600; }
+  .hero-meta span { color: var(--faint); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; }
+
+  .stat { padding: 14px 16px; }
+  .stat .label { color: var(--faint); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
+  .stat .value { margin-top: 5px; font-size: 24px; font-weight: 650; letter-spacing: .2px; }
+  .stat .value small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+  .stat .hint { margin-top: 3px; color: var(--muted); font-size: 11.5px; }
+
+  .chart { display: flex; align-items: flex-end; gap: 10px; height: 132px; padding: 4px 2px 0; }
+  .chart .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .chart .bar {
+    width: 100%; max-width: 46px; min-height: 3px; border-radius: 6px 6px 3px 3px;
+    background: linear-gradient(180deg, rgba(160,107,255,.95), rgba(109,141,255,.55));
+    transition: .3s ease; position: relative;
+  }
+  .chart .bar.empty { background: rgba(255,255,255,.08); }
+  .chart .bar .val {
+    position: absolute; top: -19px; left: 50%; transform: translateX(-50%); font-size: 10.5px; color: var(--muted);
+    white-space: nowrap;
+  }
+  .chart .day { font-size: 10.5px; color: var(--faint); white-space: nowrap; }
+
+  .progress { height: 10px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; position: relative; }
+  .progress > span {
+    display: block; height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, #5b7cff, #9a63ff);
+    transition: width .45s ease; position: relative; overflow: hidden;
+  }
+  .progress > span::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation: shimmer 1.6s linear infinite; transform: translateX(-100%);
+  }
+  .progress.done > span::after { animation: none; }
+  @keyframes shimmer { to { transform: translateX(100%); } }
+
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; }
+  .kv .k { color: var(--faint); font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; }
+  .kv .v { font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+
   .table { width: 100%; border-collapse: collapse; }
-  .table th, .table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(140,160,220,.09); font-size: 13px; }
-  .table th { color: var(--muted); font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
-  .table tr:last-child td { border-bottom: 0; }
-  .table tbody tr { transition: .12s ease; }
+  .table th, .table td { text-align: left; padding: 9px 12px; border-bottom: 1px solid rgba(140,160,220,.09); font-size: 12.5px; vertical-align: middle; }
+  .table th { color: var(--faint); font-weight: 500; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; }
+  .table tbody tr:last-child td { border-bottom: 0; }
+  .table tbody tr { transition: background .12s ease; }
   .table tbody tr:hover { background: rgba(109,141,255,.06); }
-  .row-click { cursor: pointer; }
+  .table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table .actions { text-align: right; white-space: nowrap; }
+  .table .actions .btn { margin-left: 4px; }
+  .table-wrap { overflow: auto; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+    font-size: 10.5px; border: 1px solid transparent; white-space: nowrap;
+  }
+  .badge[data-st="success"], .badge[data-st="dry-run"] { background: var(--ok-soft); color: var(--ok); border-color: rgba(65,209,154,.3); }
+  .badge[data-st="running"] { background: var(--accent-soft); color: var(--accent); border-color: rgba(109,141,255,.35); }
+  .badge[data-st="queued"] { background: rgba(255,255,255,.05); color: var(--muted); border-color: var(--line); }
+  .badge[data-st="error"] { background: var(--bad-soft); color: var(--bad); border-color: rgba(255,107,129,.35); }
+  .badge[data-st="stopped"] { background: var(--warn-soft); color: var(--warn); border-color: rgba(255,200,87,.32); }
+  .badge.neutral { background: rgba(255,255,255,.05); color: var(--muted); border-color: var(--line); }
+
+  .route { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .route .sep { color: var(--faint); }
+  .route .mono { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
   .file-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
-  .file-name .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .folder { color: #ffd479; }
-  .file { color: #8fb7ff; }
-  .empty { padding: 46px 20px; text-align: center; color: var(--muted); }
-  .empty .big { font-size: 30px; margin-bottom: 8px; opacity: .7; }
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .field { display: flex; flex-direction: column; gap: 6px; }
-  .field label { font-size: 12px; color: var(--muted); }
-  .field input, .field select {
-    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
-    background: rgba(4,7,14,.6); outline: none;
+  .file-name .ic { color: var(--muted); }
+  .file-name.dir .ic { color: #ffcd66; }
+  .file-name .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-name .nm.link { cursor: pointer; }
+  .file-name .nm.link:hover { color: var(--accent); text-decoration: underline; }
+
+  .crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); }
+  .crumb button { border: 0; background: transparent; color: var(--accent); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+  .crumb button:hover { background: var(--accent-soft); }
+  .crumb .sep { color: var(--faint); }
+
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label { font-size: 11.5px; color: var(--muted); }
+  .field .hint { font-size: 10.5px; color: var(--faint); }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 9px 11px; min-height: 40px; border-radius: 9px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.03); color: var(--text); outline: none; transition: .14s ease;
   }
-  .field input:focus, .field select:focus { border-color: rgba(109,141,255,.65); box-shadow: 0 0 0 3px rgba(109,141,255,.12); }
-  .field .hint { font-size: 11px; color: #7c8bab; }
-  .check { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; user-select: none; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: rgba(109,141,255,.6); box-shadow: 0 0 0 3px rgba(109,141,255,.13); }
+  .field textarea { resize: vertical; min-height: 68px; }
+  .field select option { background: var(--panel-solid); color: var(--text); }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
   .check input { width: 15px; height: 15px; accent-color: var(--accent); }
-  .actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
-  .actions .spacer { flex: 1; }
-  .progress-wrap { margin-top: 16px; }
-  .bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
-  .bar > i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #5b7cff, #a06bff); transition: width .35s ease; }
-  .bar.done > i { background: linear-gradient(90deg, #35c98a, #74e6b3); }
-  .bar.bad > i { background: linear-gradient(90deg, #ff5f7a, #ff9a6b); }
-  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
-  .metric { padding: 11px 12px; border-radius: 11px; background: rgba(255,255,255,.03); border: 1px solid rgba(140,160,220,.1); }
-  .metric .k { color: var(--muted); font-size: 11px; }
-  .metric .v { margin-top: 3px; font-size: 14px; font-weight: 600; }
-  .job-line { margin-top: 12px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
-  .job-line .spacer { flex: 1; }
-  .status-pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-  .status-pill.running { color: #9ab6ff; border-color: rgba(109,141,255,.4); background: rgba(109,141,255,.12); }
-  .status-pill.success { color: #8ff0c7; border-color: rgba(65,209,154,.35); background: rgba(65,209,154,.1); }
-  .status-pill.error { color: #ffb3bf; border-color: rgba(255,107,129,.35); background: rgba(255,107,129,.1); }
-  .status-pill.stopped { color: #ffd899; border-color: rgba(255,200,87,.3); background: rgba(255,200,87,.08); }
-  .status-pill.dry-run { color: #c9b7ff; border-color: rgba(160,107,255,.35); background: rgba(160,107,255,.1); }
-  .error-box { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255,107,129,.08); border: 1px solid rgba(255,107,129,.25); color: #ffc2cb; font-size: 12px; white-space: pre-wrap; }
-  .history-detail { margin: 4px 0 12px; padding: 12px 14px; border-radius: 11px; background: rgba(4,7,14,.45); border: 1px solid var(--line); }
-  .history-detail h4 { margin: 0 0 8px; font-size: 12px; color: var(--muted); font-weight: 500; }
-  .history-detail pre { margin: 0; max-height: 180px; overflow: auto; white-space: pre-wrap; color: #cdd9f5; font-size: 12px; }
+  .seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 5px 11px; border-radius: 7px; font-size: 12px; }
+  .seg button.active { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .toolbar .spacer { flex: 1; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filters button {
+    border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px;
+    padding: 4px 11px; font-size: 11.5px;
+  }
+  .filters button.active { background: var(--accent-soft); border-color: rgba(109,141,255,.45); color: var(--text); }
+
+  .empty { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 12.5px; }
+  .empty .ic { width: 30px; height: 30px; margin-bottom: 8px; opacity: .5; }
+  .empty b { display: block; color: var(--text); font-size: 13.5px; margin-bottom: 3px; }
+
+  .queue-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid rgba(140,160,220,.08); }
+  .queue-row:last-child { border-bottom: 0; }
+  .queue-row .idx { width: 20px; color: var(--faint); font-size: 11px; text-align: right; }
+  .queue-row .route { flex: 1; }
+  .queue-row .acts { display: flex; gap: 5px; }
+
+  .list-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid rgba(140,160,220,.08); }
+  .list-row:last-child { border-bottom: 0; }
+  .list-row .grow { flex: 1; min-width: 0; }
+  .list-row .title { font-size: 12.5px; font-weight: 500; }
+  .list-row .sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .logbox {
+    margin: 0; padding: 13px 15px; max-height: 340px; overflow: auto; font-size: 11.5px; line-height: 1.65;
+    color: #b8c8ea; background: rgba(0,0,0,.22); border-top: 1px solid var(--line); white-space: pre-wrap; word-break: break-all;
+  }
+  :root[data-theme="light"] .logbox { color: #33415e; background: rgba(32,48,80,.05); }
+  .logbox .err { color: var(--bad); }
+  pre.json {
+    margin: 0; padding: 13px 15px; max-height: 300px; overflow: auto; font-size: 11.5px; line-height: 1.6;
+    background: rgba(0,0,0,.2); border-top: 1px solid var(--line); white-space: pre-wrap; word-break: break-all;
+  }
+  :root[data-theme="light"] pre.json { background: rgba(32,48,80,.05); }
+  details > summary { cursor: pointer; color: var(--muted); font-size: 12px; padding: 10px 15px; user-select: none; }
+  details > summary:hover { color: var(--text); }
+
+  .spark { width: 100%; height: 46px; display: block; }
+  .spark polyline { fill: none; stroke: url(#sparkGrad); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+  .spark .area { fill: rgba(109,141,255,.13); stroke: none; }
+
   .overlay {
-    position: fixed; inset: 0; z-index: 50; display: none; place-items: center;
-    background: rgba(4, 6, 12, .72); backdrop-filter: blur(6px);
+    position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
+    padding: 24px; background: rgba(4, 7, 14, .58); backdrop-filter: blur(4px);
   }
-  .overlay.open { display: grid; }
-  .modal { width: min(520px, 92vw); border-radius: 18px; border: 1px solid rgba(140,160,255,.25); background: #101627; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
-  .modal .modal-head { padding: 18px 20px 0; }
-  .modal h3 { margin: 0; font-size: 18px; }
-  .modal p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
-  .modal .modal-body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
-  .modal .modal-foot { padding: 0 20px 20px; display: flex; justify-content: flex-end; gap: 10px; }
-  .modal .err { color: #ffb3bf; font-size: 12px; min-height: 18px; }
-  #startup {
-    position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
-    background: radial-gradient(circle at 50% 0%, #17203c 0%, #080b13 55%, #05070d 100%);
+  .overlay.show { display: flex; }
+  .modal {
+    width: min(560px, 100%); max-height: calc(100vh - 60px); overflow: auto; border-radius: 16px;
+    background: var(--panel-solid); border: 1px solid var(--line-strong); box-shadow: var(--shadow);
+    animation: pop .16s ease-out;
   }
-  #startup .box { text-align: center; max-width: 520px; padding: 0 24px; }
-  #startup .spin {
-    width: 46px; height: 46px; margin: 0 auto 16px; border-radius: 50%;
-    border: 3px solid rgba(109,141,255,.2); border-top-color: var(--accent); animation: spin 1s linear infinite;
+  .modal.wide { width: min(860px, 100%); }
+  @keyframes pop { from { transform: translateY(8px) scale(.98); opacity: 0; } }
+  .modal-head { padding: 17px 20px 12px; border-bottom: 1px solid var(--line); }
+  .modal-head h3 { margin: 0; font-size: 16px; }
+  .modal-head p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+  .modal-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 13px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 20px; border-top: 1px solid var(--line); }
+  .modal-foot .left { margin-right: auto; }
+  .preview-body { padding: 0; }
+  .preview-body img { display: block; max-width: 100%; margin: 0 auto; background: #000; }
+  .preview-body iframe { width: 100%; height: 62vh; border: 0; background: #fff; }
+  .preview-body pre { margin: 0; padding: 15px; max-height: 62vh; overflow: auto; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .preview-note { padding: 9px 15px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+
+  #toast {
+    position: fixed; right: 22px; bottom: 22px; z-index: 200; max-width: 380px; padding: 11px 15px;
+    border-radius: 11px; border: 1px solid rgba(65,209,154,.4); background: var(--panel-solid);
+    box-shadow: var(--shadow); font-size: 12.5px; display: none; animation: pop .16s ease-out;
+  }
+  #toast.bad { border-color: rgba(255,107,129,.5); }
+
+  .spinner {
+    width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.2);
+    border-top-color: var(--accent); animation: spin .7s linear infinite; display: inline-block;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-  #startup h2 { margin: 0 0 6px; font-size: 20px; }
-  #startup p { margin: 0; color: var(--muted); font-size: 13px; }
-  #startup .err { margin-top: 14px; color: #ffb3bf; font-size: 12px; white-space: pre-wrap; }
-  #toast {
-    position: fixed; right: 18px; bottom: 18px; z-index: 100; max-width: 420px; padding: 10px 14px;
-    border-radius: 11px; background: rgba(9,13,24,.95); border: 1px solid rgba(140,160,255,.3);
-    color: #dfe8ff; font-size: 13px; display: none; box-shadow: 0 16px 50px rgba(0,0,0,.5);
-  }
-  #toast.bad { border-color: rgba(255,107,129,.4); color: #ffc2cb; }
-  .kbd { padding: 1px 5px; border-radius: 5px; border: 1px solid var(--line); background: rgba(255,255,255,.05); font-size: 11px; }
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-thumb { background: rgba(140,160,220,.22); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: rgba(140,160,220,.25); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(140,160,220,.4); }
   ::-webkit-scrollbar-track { background: transparent; }
+
+  @media (max-width: 1080px) {
+    .layout { grid-template-columns: 226px minmax(0, 1fr); }
+    .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero-meta { display: none; }
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { display: none; }
+    .form-grid, .grid.cols-2, .grid.cols-3 { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<div class="app" id="app" style="visibility:hidden">
-  <header class="top">
-    <div class="logo">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M17.5 19H7a4.5 4.5 0 0 1-.9-8.9A6 6 0 0 1 17.6 9a5 5 0 0 1-.1 10Z"/>
-        <path d="M9 14l3 3 3-3"/><path d="M12 17V9"/>
-      </svg>
-    </div>
-    <div class="titles">
-      <h1>rclone 同步台</h1>
-      <p>本地远程控制 · 浏览 · 同步 · 实时进度</p>
-    </div>
-    <div class="spacer"></div>
-    <span class="chip" id="chip-rc"><span class="dot" id="dot-rc"></span><span id="txt-rc">连接中…</span></span>
-    <span class="chip" id="chip-ver" style="display:none"></span>
-  </header>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3l2 2h8A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.7a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09A1.7 1.7 0 0 0 20.86 10H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5l2.5 1.5"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3l2 2h8A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 20V9"/><path d="M8 13l4-4 4 4"/><path d="M5 5h14"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3A4 4 0 0 0 13 5.34l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3A4 4 0 0 0 11 18.66l1.5-1.5"/></symbol>
+</svg>
 
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><svg class="ic"><use href="#i-swap"></use></svg></div>
+      <div class="titles">
+        <h1>rclone 同步台</h1>
+        <p>Rclone 1.76.0 · 本地远端同步控制台</p>
+      </div>
+    </div>
+    <div class="status-chip" id="top-status"><span class="dot"></span><span>连接中…</span></div>
+    <div class="spacer"></div>
+    <button class="btn small ghost" data-act="restart-daemon" title="重启 rclone 守护进程">
+      <svg class="ic"><use href="#i-refresh"></use></svg>重启守护
+    </button>
+    <button class="btn small icon" id="theme-toggle" data-act="toggle-theme" title="切换主题">
+      <svg class="ic"><use href="#i-moon"></use></svg>
+    </button>
+  </header>
   <div class="layout">
     <aside>
+      <nav class="nav" id="nav"></nav>
       <div class="side-head">
         <h2>远端</h2>
-        <button class="btn small" id="btn-new-remote">+ 新建</button>
+        <button class="btn small ghost" data-act="new-remote" title="新建本地远端">
+          <svg class="ic"><use href="#i-plus"></use></svg>新建
+        </button>
       </div>
       <div class="remote-list" id="remote-list"></div>
-      <div style="margin-top:12px;color:#6f7d9b;font-size:11px" id="side-foot">本地目录类型远端由 rclone config 管理</div>
+      <div class="side-foot">
+        <span id="side-version">v—</span>
+        <span id="side-db">—</span>
+      </div>
     </aside>
-
     <main>
-      <div class="tabs">
-        <button class="tab active" data-tab="browse">浏览</button>
-        <button class="tab" data-tab="sync">同步</button>
-        <button class="tab" data-tab="history">历史 <span class="badge" id="badge-history">0</span></button>
-        <button class="tab" data-tab="errors">错误 <span class="badge" id="badge-errors">0</span></button>
+      <div class="banner" id="banner" hidden>
+        <svg class="ic"><use href="#i-alert"></use></svg>
+        <span id="banner-text"></span>
+        <span class="spacer"></span>
+        <button class="btn small" data-act="restart-daemon">重启守护</button>
       </div>
-      <div class="content">
-        <section id="tab-browse"></section>
-        <section id="tab-sync" style="display:none"></section>
-        <section id="tab-history" style="display:none"></section>
-        <section id="tab-errors" style="display:none"></section>
-      </div>
+      <div class="page-head" id="page-head"></div>
+      <div class="content" id="view"></div>
     </main>
   </div>
 </div>
 
-<div id="startup">
-  <div class="box">
-    <div class="spin"></div>
-    <h2>rclone 正在启动</h2>
-    <p id="startup-msg">准备中…</p>
-    <div class="err" id="startup-err"></div>
-    <div style="margin-top:18px;display:none" id="startup-retry-wrap">
-      <button class="btn primary" id="startup-retry">重试启动</button>
-    </div>
-  </div>
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
 </div>
-
-<div class="overlay" id="remote-modal">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>新建本地远端</h3>
-      <p>创建一个 rclone 的 local 类型远端，指向本机的一个目录。</p>
-    </div>
-    <form id="remote-form">
-      <div class="modal-body">
-        <div class="field">
-          <label for="remote-name">远端名称</label>
-          <input id="remote-name" name="name" placeholder="例如 src、backup" autocomplete="off" required />
-          <span class="hint">字母、数字、下划线、短横线；会写入 rclone config。</span>
-        </div>
-        <div class="field">
-          <label for="remote-path">本地目录</label>
-          <input id="remote-path" name="path" placeholder="/root/data 或 /home/me/Downloads" autocomplete="off" required />
-          <span class="hint">目录不存在时会自动创建；浏览与同步都只在这个目录内进行。</span>
-        </div>
-        <div class="err" id="remote-err"></div>
-      </div>
-      <div class="modal-foot">
-        <button type="button" class="btn" id="remote-cancel">取消</button>
-        <button type="submit" class="btn primary" id="remote-submit">创建远端</button>
-      </div>
-    </form>
-  </div>
-</div>
-
 <div id="toast"></div>
 
 <script type="module">
   // 注册 acde:actions（入口页才拿得到这个模块）
   import { actions } from 'acde:actions'
 
-  const ACTION_NAMES = ['get_status', 'list_remotes', 'create_remote', 'browse', 'start_sync', 'get_job', 'get_history']
+  const ACTION_NAMES = [
+    'get_status', 'list_remotes', 'create_remote', 'update_remote', 'delete_remote',
+    'browse', 'start_sync', 'get_job', 'stop_job', 'retry_job', 'delete_job',
+    'get_queue', 'get_history', 'get_errors', 'get_dashboard', 'get_settings',
+    'update_settings', 'mkdir', 'delete_entry', 'about_remote',
+    'list_schedules', 'create_schedule', 'delete_schedule', 'run_schedule', 'get_diagnostics'
+  ]
   for (const name of ACTION_NAMES) {
     actions.handle(name, async (args) => {
-      const res = await fetch('/api/action', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name, args: args || {} }),
-      })
-      const data = await res.json()
-      if (!data.ok) return { error: { code: 'action_failed', message: data.error || 'action failed' } }
-      return { ok: true, output: data.result }
+      try {
+        const res = await fetch('/api/action', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name, args: args || {} })
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok || !data.ok) return { error: { code: 'action_failed', message: data.error || 'action failed' } }
+        return { ok: true, output: data.result }
+      } catch (error) {
+        return { error: { code: 'action_failed', message: error && error.message ? error.message : String(error) } }
+      }
     })
   }
 </script>
 
 <script>
 (() => {
+  'use strict'
+
   const $ = (id) => document.getElementById(id)
+  const view = $('view')
+  const overlay = $('overlay')
+  const modal = $('modal')
+
+  const PAGES = [
+    { id: 'overview', label: '概览', icon: 'overview', title: '概览', sub: '守护状态、吞吐与最近任务一览' },
+    { id: 'browse', label: '浏览', icon: 'folder', title: '文件浏览', sub: '浏览远端目录、预览与下载文件' },
+    { id: 'transfers', label: '传输', icon: 'swap', title: '同步与传输', sub: '创建同步任务、查看实时进度与计划任务' },
+    { id: 'history', label: '历史', icon: 'history', title: '传输历史', sub: '所有任务的执行结果与错误详情' },
+    { id: 'diagnostics', label: '诊断', icon: 'pulse', title: '诊断与日志', sub: '守护进程、配置文件、日志和错误' },
+    { id: 'settings', label: '设置', icon: 'gear', title: '设置', sub: '历史保留、刷新频率与默认限速' }
+  ]
+  const STATUS_LABEL = {
+    queued: '排队中', running: '同步中', success: '成功', error: '失败',
+    stopped: '已取消', 'dry-run': '演练完成'
+  }
+  const MODE_LABEL = { sync: '镜像同步', copy: '增量复制' }
+
   const state = {
-    ready: false,
-    status: null,
+    page: 'overview',
+    snap: null,
     remotes: [],
-    selected: null,
-    path: '',
-    entries: [],
-    tab: 'browse',
-    sync: { srcRemote: '', srcPath: '', dstRemote: '', dstPath: '', dryRun: false, bwlimit: '' },
-    job: null,
-    jobs: [],
+    usage: {},
+    browse: { remote: '', path: '', data: null, loading: false, error: '' },
+    dashboard: null,
+    history: [],
+    filter: 'all',
+    schedules: [],
+    settings: { historyLimit: 500, statsIntervalMs: 1000, defaultBwlimit: '', autoRestart: true, theme: 'dark' },
+    diagnostics: null,
+    log: '',
     errors: [],
-    detail: null,
-    busy: false,
+    syncDraft: { srcRemote: '', srcPath: '', dstRemote: '', dstPath: '', mode: 'sync', dryRun: false, bwlimit: '', include: '', exclude: '' },
+    speed: [],
+    speedJob: '',
     lastActiveId: null,
-    poll: null,
+    lastPhase: '',
+    lastRemoteKey: '',
+    sse: null,
+    pollTimer: null,
+    reconnectTimer: null,
+    connected: false,
+    confirmResolve: null,
+    busy: false
   }
 
-  // ---------- 通用 ----------
+  // ---------- 基础工具 ----------
+  const esc = (value) => String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+
+  const icon = (name, cls) => '<svg class="ic ' + (cls || '') + '"><use href="#i-' + name + '"></use></svg>'
+
+  function bytes(n) {
+    const v = Number(n || 0)
+    if (!Number.isFinite(v) || v <= 0) return '0 B'
+    const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+    const i = Math.min(units.length - 1, Math.floor(Math.log(v) / Math.log(1024)))
+    const val = v / Math.pow(1024, i)
+    return (i === 0 ? Math.round(val) : val.toFixed(val >= 100 ? 0 : 1)) + ' ' + units[i]
+  }
+  const speedText = (n) => bytes(n) + '/s'
+  const percent = (n) => (Number.isFinite(Number(n)) ? Math.max(0, Math.min(100, Number(n))) : 0).toFixed(1) + '%'
+
+  function etaText(seconds) {
+    const s = Number(seconds)
+    if (!Number.isFinite(s) || s <= 0) return '—'
+    if (s < 60) return Math.round(s) + ' 秒'
+    const m = Math.floor(s / 60)
+    if (m < 60) return m + ' 分 ' + Math.round(s % 60) + ' 秒'
+    const h = Math.floor(m / 60)
+    return h + ' 小时 ' + (m % 60) + ' 分'
+  }
+
+  function durationText(ms) {
+    const s = Math.max(0, Math.round(Number(ms || 0) / 1000))
+    if (s < 60) return s + ' 秒'
+    const m = Math.floor(s / 60)
+    if (m < 60) return m + ' 分 ' + (s % 60) + ' 秒'
+    const h = Math.floor(m / 60)
+    return h + ' 小时 ' + (m % 60) + ' 分'
+  }
+
+  function uptimeText(ms) {
+    const s = Math.max(0, Math.round(Number(ms || 0) / 1000))
+    const d = Math.floor(s / 86400)
+    const h = Math.floor((s % 86400) / 3600)
+    const m = Math.floor((s % 3600) / 60)
+    if (d > 0) return d + ' 天 ' + h + ' 小时'
+    if (h > 0) return h + ' 小时 ' + m + ' 分'
+    return m + ' 分 ' + (s % 60) + ' 秒'
+  }
+
+  function timeText(iso) {
+    if (!iso) return '—'
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return '—'
+    const now = new Date()
+    const sameDay = d.toDateString() === now.toDateString()
+    const pad = (n) => String(n).padStart(2, '0')
+    const hm = pad(d.getHours()) + ':' + pad(d.getMinutes())
+    if (sameDay) return '今天 ' + hm
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm
+    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate()
+  }
+
+  function agoText(iso) {
+    if (!iso) return '—'
+    const diff = Date.now() - new Date(iso).getTime()
+    if (!Number.isFinite(diff) || diff < 0) return timeText(iso)
+    const s = Math.round(diff / 1000)
+    if (s < 60) return s + ' 秒前'
+    const m = Math.round(s / 60)
+    if (m < 60) return m + ' 分钟前'
+    const h = Math.round(m / 60)
+    if (h < 24) return h + ' 小时前'
+    return Math.round(h / 24) + ' 天前'
+  }
+
+  function statusBadge(status) {
+    return '<span class="badge" data-st="' + esc(status) + '">' + esc(STATUS_LABEL[status] || status) + '</span>'
+  }
+
+  function routeHtml(src, dst) {
+    return '<div class="route"><span class="mono" title="' + esc(src) + '">' + esc(src) + '</span>' +
+      '<span class="sep">→</span><span class="mono" title="' + esc(dst) + '">' + esc(dst) + '</span></div>'
+  }
+
   function toast(message, bad) {
     const el = $('toast')
     el.textContent = message
     el.className = bad ? 'bad' : ''
     el.style.display = 'block'
     clearTimeout(window.__toastTimer)
-    window.__toastTimer = setTimeout(() => { el.style.display = 'none' }, 5000)
+    window.__toastTimer = setTimeout(() => { el.style.display = 'none' }, bad ? 6500 : 3800)
   }
 
   async function api(path, options) {
     const res = await fetch(path, Object.assign({ cache: 'no-store' }, options || {}))
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status))
+    const text = await res.text()
+    let data = {}
+    try { data = text ? JSON.parse(text) : {} } catch { data = { raw: text } }
+    if (!res.ok) throw new Error((data && typeof data.error === 'string' && data.error) || ('HTTP ' + res.status))
     return data
   }
+  const post = (path, body) => api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })
+  const put = (path, body) => api(path, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })
+  const patch = (path, body) => api(path, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })
+  const del = (path) => api(path, { method: 'DELETE' })
 
-  function esc(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+  // ---------- 主题 ----------
+  function applyTheme(theme) {
+    const next = theme === 'auto'
+      ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+      : (theme === 'light' ? 'light' : 'dark')
+    document.documentElement.dataset.theme = next
+    try { localStorage.setItem('rclone-theme', theme || 'dark') } catch { /* ignore */ }
+    const btn = $('theme-toggle')
+    if (btn) btn.innerHTML = icon(next === 'light' ? 'moon' : 'moon')
   }
 
-  function bytes(n) {
-    const v = Number(n || 0)
-    if (v <= 0) return '0 B'
-    const units = ['B', 'KB', 'MB', 'GB', 'TB']
-    const i = Math.min(units.length - 1, Math.floor(Math.log(v) / Math.log(1024)))
-    return (v / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + ' ' + units[i]
+  // ---------- 弹窗 ----------
+  function openModal(html, wide) {
+    modal.className = 'modal' + (wide ? ' wide' : '')
+    modal.innerHTML = html
+    overlay.classList.add('show')
+    const first = modal.querySelector('input, select, textarea, button')
+    if (first) setTimeout(() => first.focus(), 30)
+  }
+  function closeModal() {
+    const resolve = state.confirmResolve
+    state.confirmResolve = null
+    overlay.classList.remove('show')
+    modal.innerHTML = ''
+    if (resolve) resolve(false)
+  }
+  function confirmDialog(opts) {
+    return new Promise((resolve) => {
+      state.confirmResolve = resolve
+      openModal(
+        '<div class="modal-head"><h3>' + esc(opts.title) + '</h3>' +
+        (opts.body ? '<p>' + esc(opts.body) + '</p>' : '') + '</div>' +
+        '<div class="modal-foot"><button class="btn" data-confirm="0">取消</button>' +
+        '<button class="btn ' + (opts.danger ? 'danger' : 'primary') + '" data-confirm="1">' +
+        esc(opts.okText || '确定') + '</button></div>'
+      )
+    })
   }
 
-  function speed(n) { return bytes(n) + '/s' }
-
-  function eta(seconds) {
-    if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds)) || Number(seconds) <= 0) return '—'
-    const s = Math.round(Number(seconds))
-    const m = Math.floor(s / 60)
-    const h = Math.floor(m / 60)
-    if (h > 0) return h + ' 小时 ' + (m % 60) + ' 分'
-    if (m > 0) return m + ' 分 ' + (s % 60) + ' 秒'
-    return s + ' 秒'
-  }
-
-  function elapsed(ms) {
-    const s = Math.max(0, Math.round(ms / 1000))
-    const m = Math.floor(s / 60)
-    if (m > 0) return m + ' 分 ' + (s % 60) + ' 秒'
-    return s + ' 秒'
-  }
-
-  function timeText(iso) {
-    if (!iso) return '—'
-    const date = new Date(iso)
-    if (Number.isNaN(date.getTime())) return iso
-    return date.toLocaleString('zh-CN', { hour12: false })
-  }
-
-  function icon(kind) {
-    if (kind === 'dir') {
-      return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="folder"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>'
-    }
-    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="file"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/></svg>'
-  }
-
-  // ---------- 启动与状态 ----------
-  async function boot() {
+  // ---------- SSE 与轮询 ----------
+  function startStream() {
+    if (state.sse) return
     try {
-      const status = await api('/api/status')
-      state.status = status
-      if (!status.ready) {
-        $('startup-msg').textContent = status.message || '准备中…'
-        $('startup-err').textContent = status.error || ''
-        $('startup-retry-wrap').style.display = status.phase === 'error' ? 'block' : 'none'
-        setTimeout(boot, 900)
-        return
+      const es = new EventSource('/api/events')
+      state.sse = es
+      es.addEventListener('snapshot', (event) => {
+        try { state.snap = JSON.parse(event.data) } catch { return }
+        state.connected = true
+        stopPolling()
+        onSnapshot()
+      })
+      es.onopen = () => { state.connected = true; stopPolling(); paintTop() }
+      es.onerror = () => {
+        state.connected = false
+        try { es.close() } catch { /* ignore */ }
+        state.sse = null
+        startPolling()
+        paintTop()
+        clearTimeout(state.reconnectTimer)
+        state.reconnectTimer = setTimeout(startStream, 8000)
       }
-      state.ready = true
-      $('startup').style.display = 'none'
-      $('app').style.visibility = 'visible'
-      $('chip-ver').style.display = status.version ? 'inline-flex' : 'none'
-      $('chip-ver').textContent = status.version ? ('rclone v' + status.version) : ''
-      $('side-foot').textContent = '数据目录：' + (status.dataDir || '')
-      await loadRemotes()
-      renderSyncForm()
-      switchTab('browse')
-      if (!state.remotes.length) openRemoteModal()
+    } catch {
       startPolling()
-    } catch (error) {
-      $('startup-msg').textContent = '等待后端…'
-      $('startup-err').textContent = String(error && error.message || error)
-      setTimeout(boot, 1200)
     }
   }
-
   function startPolling() {
-    if (state.poll) clearInterval(state.poll)
-    state.poll = setInterval(refreshStatus, 1000)
+    if (state.pollTimer) return
+    const tick = async () => {
+      try {
+        const snap = await api('/api/status')
+        state.snap = snap
+        onSnapshot()
+      } catch { /* keep trying */ }
+    }
+    tick()
+    state.pollTimer = setInterval(tick, 2500)
+  }
+  function stopPolling() {
+    if (state.pollTimer) clearInterval(state.pollTimer)
+    state.pollTimer = null
   }
 
-  async function refreshStatus() {
-    try {
-      const status = await api('/api/status')
-      state.status = status
-      const dot = $('dot-rc')
-      dot.className = 'dot ' + (status.ready ? 'ok' : status.phase === 'error' ? 'bad' : 'warn')
-      $('txt-rc').textContent = status.ready ? 'RC 已连接' : (status.message || '启动中')
-      if (!status.ready) return
-      if (status.active) {
-        state.job = status.active
-        state.lastActiveId = status.active.id
-        updateJobPanel(status.active)
-      } else if (state.job && state.job.status === 'running') {
-        // 刚刚结束：拉一次最终状态
-        try {
-          const job = await api('/api/jobs/' + encodeURIComponent(state.job.id))
-          state.job = job
-          updateJobPanel(job)
-          await refreshHistory()
-        } catch (e) { /* ignore */ }
-      }
-    } catch (error) {
-      const dot = $('dot-rc')
-      dot.className = 'dot bad'
-      $('txt-rc').textContent = '后端不可用'
+  function onSnapshot() {
+    const snap = state.snap
+    if (!snap) return
+    paintTop()
+    syncSidebarRemotes()
+    paintNavBadges()
+    if (snap.settings && snap.settings.theme && snap.settings.theme !== state.settings.theme) {
+      state.settings = Object.assign({}, state.settings, snap.settings)
+      applyTheme(snap.settings.theme)
+    }
+    const active = snap.active
+    if (snap.phase === 'ready' && state.lastPhase !== 'ready') loadUsage().catch(() => {})
+    state.lastPhase = snap.phase
+    if (active && active.status === 'running') {
+      if (state.speedJob !== active.id) { state.speedJob = active.id; state.speed = [] }
+      state.speed.push(Number(active.progress && active.progress.speed) || 0)
+      if (state.speed.length > 90) state.speed.shift()
+    }
+    const prev = state.lastActiveId
+    const nowId = active ? active.id : null
+    state.lastActiveId = nowId
+    if (state.page === 'overview') paintOverviewLive()
+    if (state.page === 'transfers') paintTransfersLive()
+    if (state.page === 'diagnostics') paintDiagnosticsLive()
+    if (prev && prev !== nowId) {
+      loadHistory().catch(() => {})
+      loadDashboard().catch(() => {})
+      loadSchedules().catch(() => {})
+      loadUsage().catch(() => {})
     }
   }
 
-  // ---------- 远端 ----------
+  // ---------- 顶部、导航与侧栏 ----------
+  function paintTop() {
+    const snap = state.snap
+    const chip = $('top-status')
+    if (!snap) {
+      chip.innerHTML = '<span class="dot warn"></span><span>连接中…</span>'
+      return
+    }
+    const phase = snap.phase
+    const dot = phase === 'ready' ? 'ok' : phase === 'error' ? 'bad' : 'warn'
+    const text = phase === 'ready' ? 'rclone 就绪' : phase === 'error' ? '守护异常' : '正在启动'
+    chip.innerHTML = '<span class="dot ' + dot + '"></span><span>' + text +
+      (snap.version ? ' · ' + esc(snap.version) : '') + '</span>'
+    const banner = $('banner')
+    if (phase === 'error' && snap.error) {
+      banner.hidden = false
+      banner.classList.remove('warn')
+      $('banner-text').textContent = snap.error
+    } else if (phase !== 'ready' && snap.message) {
+      banner.hidden = false
+      banner.classList.add('warn')
+      $('banner-text').textContent = snap.message
+    } else {
+      banner.hidden = true
+    }
+    const sv = $('side-version')
+    if (sv) sv.textContent = snap.version || 'v—'
+    const sd = $('side-db')
+    if (sd) sd.textContent = state.connected ? '实时连接' : '轮询模式'
+  }
+
+  function paintNavBadges() {
+    const snap = state.snap
+    const box = $('nav')
+    if (!snap || !box) return
+    const running = snap.active ? 1 : 0
+    const queued = (snap.queue || []).length
+    const transferBadge = box.querySelector('[data-badge="transfers"]')
+    if (transferBadge) {
+      const n = running + queued
+      transferBadge.textContent = n ? String(n) : ''
+      transferBadge.style.display = n ? '' : 'none'
+    }
+  }
+
+  function renderNav() {
+    $('nav').innerHTML = PAGES.map((page) => {
+      const active = state.page === page.id ? ' active' : ''
+      const badge = page.id === 'transfers' ? '<span class="badge" data-badge="transfers" style="display:none"></span>' : ''
+      return '<button class="' + active.trim() + '" data-act="goto" data-page="' + page.id + '">' +
+        icon(page.icon) + '<span>' + page.label + '</span>' + badge + '</button>'
+    }).join('')
+    paintNavBadges()
+  }
+
+  function remotesList() {
+    return (state.snap && Array.isArray(state.snap.remotes) && state.snap.remotes.length)
+      ? state.snap.remotes
+      : state.remotes
+  }
+
+  function renderSidebar() {
+    const box = $('remote-list')
+    const remotes = remotesList()
+    if (!remotes.length) {
+      box.innerHTML = '<div class="side-empty">还没有远端<br><span class="tiny">点击「新建」创建第一个本地远端</span></div>'
+      return
+    }
+    box.innerHTML = remotes.map((remote) => {
+      const active = state.browse.remote === remote.name ? ' active' : ''
+      const usage = state.usage[remote.name]
+      let usageHtml = ''
+      if (usage && usage.total) {
+        const p = Math.max(0, Math.min(100, (Number(usage.used) / Number(usage.total)) * 100))
+        usageHtml = '<div class="rc-usage"><span style="width:' + p.toFixed(1) + '%"></span></div>' +
+          '<div class="rc-meta"><span>' + bytes(usage.used) + ' / ' + bytes(usage.total) + '</span><span>' + p.toFixed(0) + '%</span></div>'
+      } else if (usage && usage.error) {
+        usageHtml = '<div class="rc-meta"><span class="faint">用量不可用</span></div>'
+      }
+      return '<div class="remote-card' + active + '" data-act="select-remote" data-name="' + esc(remote.name) + '" tabindex="0">' +
+        '<div class="rc-top">' + icon('server') + '<span class="rc-name">' + esc(remote.name) + '</span>' +
+        '<button class="rc-edit" data-act="edit-remote" data-name="' + esc(remote.name) + '" title="编辑远端">' + icon('edit') + '</button></div>' +
+        '<div class="rc-path mono" title="' + esc(remote.basePath) + '">' + esc(remote.basePath) + '</div>' +
+        usageHtml + '</div>'
+    }).join('')
+  }
+
+  function syncSidebarRemotes() {
+    const remotes = remotesList()
+    const key = remotes.map((r) => r.name + '|' + r.basePath).join(',') + '||' + Object.keys(state.usage).join(',')
+    if (key === state.lastRemoteKey) return
+    state.lastRemoteKey = key
+    if (!state.browse.remote && remotes.length) state.browse.remote = remotes[0].name
+    renderSidebar()
+  }
+
+  function renderPageHead() {
+    const meta = PAGES.find((p) => p.id === state.page) || PAGES[0]
+    let actions = ''
+    if (state.page === 'overview') {
+      actions = '<button class="btn small" data-act="refresh-overview">' + icon('refresh') + '刷新</button>' +
+        '<button class="btn small primary" data-act="goto" data-page="transfers">' + icon('swap') + '新建同步</button>'
+    } else if (state.page === 'browse') {
+      actions = '<button class="btn small" data-act="new-remote">' + icon('plus') + '新增远端</button>'
+    } else if (state.page === 'transfers') {
+      actions = '<button class="btn small" data-act="refresh-transfers">' + icon('refresh') + '刷新</button>'
+    } else if (state.page === 'history') {
+      actions = '<button class="btn small" data-act="refresh-history">' + icon('refresh') + '刷新</button>' +
+        '<button class="btn small danger" data-act="clear-history">' + icon('trash') + '清空历史</button>'
+    } else if (state.page === 'diagnostics') {
+      actions = '<button class="btn small" data-act="refresh-diagnostics">' + icon('refresh') + '刷新</button>' +
+        '<button class="btn small" data-act="restart-daemon">' + icon('refresh') + '重启守护</button>'
+    } else if (state.page === 'settings') {
+      actions = '<button class="btn small" data-act="refresh-settings">' + icon('refresh') + '重新载入</button>'
+    }
+    $('page-head').innerHTML = '<div><h2>' + meta.title + '</h2><p>' + meta.sub + '</p></div>' +
+      '<div class="spacer"></div><div class="head-actions">' + actions + '</div>'
+  }
+
+  // ---------- 路由 ----------
+  function goto(page) {
+    if (!PAGES.some((p) => p.id === page)) page = 'overview'
+    state.page = page
+    try { if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page) } catch { /* ignore */ }
+    renderNav()
+    renderPageHead()
+    renderPage()
+    view.scrollTop = 0
+    if (page === 'overview') {
+      loadDashboard().catch(() => {})
+      loadUsage().catch(() => {})
+    } else if (page === 'transfers') {
+      loadSchedules().catch(() => {})
+    } else if (page === 'history') {
+      loadHistory().catch(() => {})
+    } else if (page === 'diagnostics') {
+      loadDiagnostics().catch(() => {})
+    } else if (page === 'settings') {
+      loadSettings().catch(() => {})
+    }
+  }
+
+  function renderPage() {
+    if (state.page === 'overview') return renderOverview()
+    if (state.page === 'browse') return renderBrowse()
+    if (state.page === 'transfers') return renderTransfers()
+    if (state.page === 'history') return renderHistory()
+    if (state.page === 'diagnostics') return renderDiagnostics()
+    return renderSettings()
+  }
+
+  // ---------- 数据加载 ----------
   async function loadRemotes() {
     const data = await api('/api/remotes')
     state.remotes = data.remotes || []
-    if (state.selected && !state.remotes.some((r) => r.name === state.selected)) state.selected = null
-    if (!state.selected && state.remotes.length) state.selected = state.remotes[0].name
-    renderRemotes()
-    if (state.selected) await loadBrowse(state.path)
-    else renderBrowseEmpty()
+    if (!state.browse.remote && state.remotes.length) state.browse.remote = state.remotes[0].name
+    state.lastRemoteKey = ''
+    renderSidebar()
   }
-
-  function renderRemotes() {
-    const host = $('remote-list')
-    if (!state.remotes.length) {
-      host.innerHTML = '<div class="side-empty">还没有远端<br>点击右上角「新建」创建一个本地目录远端</div>'
-      return
-    }
-    host.innerHTML = state.remotes.map((remote) => `
-      <button class="remote-card ${remote.name === state.selected ? 'active' : ''}" data-remote="${esc(remote.name)}">
-        <div class="name">${esc(remote.name)} <span class="tag">local</span></div>
-        <div class="path mono">${esc(remote.basePath)}</div>
-      </button>
-    `).join('')
+  async function loadUsage() {
+    const data = await api('/api/remotes/usage')
+    const map = {}
+    for (const item of data.usage || []) map[item.remote] = item
+    state.usage = map
+    state.lastRemoteKey = ''
+    renderSidebar()
   }
-
-  async function selectRemote(name) {
-    state.selected = name
-    state.path = ''
-    renderRemotes()
-    await loadBrowse('')
+  async function loadDashboard() {
+    state.dashboard = await api('/api/dashboard')
+    if (state.page === 'overview') renderOverview()
   }
-
-  function openRemoteModal() {
-    $('remote-err').textContent = ''
-    $('remote-form').reset()
-    $('remote-modal').classList.add('open')
-    setTimeout(() => $('remote-name').focus(), 30)
+  async function loadHistory() {
+    const data = await api('/api/history?limit=300')
+    state.history = data.jobs || []
+    if (state.page === 'history') paintHistoryTable()
   }
-
-  function closeRemoteModal() { $('remote-modal').classList.remove('open') }
-
-  async function submitRemote(event) {
-    event.preventDefault()
-    const name = $('remote-name').value.trim()
-    const path = $('remote-path').value.trim()
-    const button = $('remote-submit')
-    $('remote-err').textContent = ''
-    button.disabled = true
+  async function loadSchedules() {
+    const data = await api('/api/schedules')
+    state.schedules = data.schedules || []
+    if (state.page === 'transfers') paintScheduleList()
+  }
+  async function loadSettings() {
+    state.settings = await api('/api/settings')
+    applyTheme(state.settings.theme)
+  }
+  async function loadDiagnostics() {
+    state.diagnostics = await api('/api/diagnostics')
     try {
-      const remote = await api('/api/remotes', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name, path }),
-      })
-      closeRemoteModal()
-      toast('已创建远端 ' + remote.name)
-      await loadRemotes()
-      await selectRemote(remote.name)
-      renderSyncForm()
-      switchTab('browse')
-    } catch (error) {
-      $('remote-err').textContent = String(error.message || error)
-    } finally {
-      button.disabled = false
+      const log = await api('/api/log?lines=250')
+      state.log = (log.lines || []).slice().reverse().join('\n')
+    } catch { state.log = '' }
+    try {
+      const errs = await api('/api/errors?limit=30')
+      state.errors = errs.errors || []
+    } catch { state.errors = [] }
+    if (state.page === 'diagnostics') paintDiagnostics()
+  }
+
+  // ---------- 概览 ----------
+  function renderOverview() {
+    const d = state.dashboard
+    const snap = state.snap || {}
+    const totals = (d && d.totals) || { jobs: 0, success: 0, failed: 0, bytes: 0, files: 0, successRate: 0, queued: 0, running: 0, stopped: 0, dryRun: 0 }
+    const days = (d && d.days) || []
+    const recent = (d && d.recent) || []
+    const maxJobs = Math.max(1, ...days.map((x) => Number(x.jobs || 0)))
+    const phase = snap.phase || 'starting'
+    const dot = phase === 'ready' ? 'ok' : phase === 'error' ? 'bad' : 'warn'
+    const phaseText = phase === 'ready' ? '守护进程运行正常' : phase === 'error' ? '守护进程异常' : '正在启动 rclone'
+    const remotes = remotesList()
+
+    view.innerHTML =
+      '<div class="card"><div class="hero">' +
+        '<span class="big-dot ' + dot + '" id="ov-dot"></span>' +
+        '<div><h3 id="ov-phase">' + esc(phaseText) + '</h3><p id="ov-msg">' + esc(snap.message || '等待 rclone 就绪…') + '</p></div>' +
+        '<div class="spacer"></div>' +
+        '<div class="hero-meta" id="ov-hero-meta">' +
+          '<div><b>' + esc(snap.version || '—') + '</b><span>版本</span></div>' +
+          '<div><b>' + (snap.rcPort ? ':' + snap.rcPort : '—') + '</b><span>RC 端口</span></div>' +
+          '<div><b>' + uptimeText(snap.uptimeMs) + '</b><span>运行时长</span></div>' +
+          '<div><b>' + remotes.length + '</b><span>远端</span></div>' +
+        '</div>' +
+      '</div></div>' +
+      '<div class="grid cols-4">' +
+        '<div class="card stat"><div class="label">任务总数</div><div class="value">' + totals.jobs + '</div>' +
+          '<div class="hint">成功 ' + totals.success + ' · 失败 ' + totals.failed + '</div></div>' +
+        '<div class="card stat"><div class="label">成功率</div><div class="value">' + (totals.successRate || 0) + '<small>%</small></div>' +
+          '<div class="hint">已完成任务口径</div></div>' +
+        '<div class="card stat"><div class="label">累计传输</div><div class="value">' + bytes(totals.bytes) + '</div>' +
+          '<div class="hint">共 ' + (totals.files || 0) + ' 个文件</div></div>' +
+        '<div class="card stat"><div class="label">计划任务</div><div class="value">' + ((d && d.schedules) || state.schedules.length) + '</div>' +
+          '<div class="hint">排队 ' + ((snap.queue || []).length) + ' · 运行 ' + (snap.active ? 1 : 0) + '</div></div>' +
+      '</div>' +
+      '<div class="grid cols-2">' +
+        '<div class="card"><div class="card-head"><h3>近 7 天任务量</h3><span class="sub">按开始时间统计</span></div>' +
+          '<div class="card-body"><div class="chart">' +
+            (days.length ? days.map((day) => {
+              const h = Math.max(3, (Number(day.jobs || 0) / maxJobs) * 100)
+              const label = day.date ? day.date.slice(5) : ''
+              return '<div class="bar-wrap"><div class="bar' + (day.jobs ? '' : ' empty') + '" style="height:' + h + '%" title="' +
+                esc(day.date) + ' · ' + day.jobs + ' 个任务 · ' + bytes(day.bytes) + '">' +
+                (day.jobs ? '<span class="val">' + day.jobs + '</span>' : '') + '</div><span class="day">' + esc(label) + '</span></div>'
+            }).join('') : '<div class="empty" style="padding:20px;flex:1">暂无数据</div>') +
+          '</div></div></div>' +
+        '<div class="card" id="ov-active"></div>' +
+      '</div>' +
+      '<div class="grid cols-2">' +
+        '<div class="card" id="ov-queue"></div>' +
+        '<div class="card"><div class="card-head"><h3>最近任务</h3><div class="spacer"></div>' +
+          '<button class="btn small ghost" data-act="goto" data-page="history">查看全部</button></div>' +
+          '<div class="table-wrap">' + (recent.length ? recentTable(recent) : '<div class="empty">还没有任务记录</div>') + '</div></div>' +
+      '</div>'
+    paintOverviewLive()
+  }
+
+  function recentTable(jobs) {
+    return '<table class="table"><thead><tr><th>时间</th><th>任务</th><th>状态</th><th class="num">数据量</th></tr></thead><tbody>' +
+      jobs.map((job) => '<tr class="row-click" data-act="view-job" data-id="' + esc(job.id) + '">' +
+        '<td class="nowrap muted">' + esc(agoText(job.startedAt || job.createdAt)) + '</td>' +
+        '<td style="max-width:220px">' + routeHtml(job.srcLabel, job.dstLabel) + '</td>' +
+        '<td>' + statusBadge(job.status) + '</td>' +
+        '<td class="num">' + bytes(job.progress ? job.progress.bytes : (job.stats && job.stats.bytes) || 0) + '</td></tr>').join('') +
+      '</tbody></table>'
+  }
+
+  function activeCardHtml(active) {
+    if (!active) {
+      return '<div class="card-head"><h3>当前任务</h3><div class="spacer"></div><span class="badge neutral">空闲</span></div>' +
+        '<div class="empty">' + icon('swap') + '<b>暂无运行中的任务</b>在「传输」页创建同步后，这里会实时显示进度。</div>'
     }
+    const p = active.progress || {}
+    const pct = Number(p.percent || 0)
+    const stats = [
+      ['已传输', bytes(p.bytes) + ' / ' + bytes(p.totalBytes)],
+      ['速度', speedText(p.speed)],
+      ['剩余时间', etaText(p.eta)],
+      ['文件', (p.transfers || 0) + ' / ' + (p.totalTransfers || 0)]
+    ]
+    return '<div class="card-head"><h3>当前任务</h3><div class="spacer"></div>' + statusBadge(active.status) + '</div>' +
+      '<div class="card-body">' +
+        '<div class="toolbar" style="margin-bottom:10px">' + routeHtml(active.srcLabel, active.dstLabel) +
+          '<div class="spacer"></div><button class="btn small danger" data-act="stop-job" data-id="' + esc(active.id) + '">' +
+          icon('stop') + '取消</button>' +
+          '<button class="btn small ghost" data-act="view-job" data-id="' + esc(active.id) + '">详情</button></div>' +
+        '<div class="progress' + (pct >= 100 ? ' done' : '') + '"><span style="width:' + pct + '%"></span></div>' +
+        '<div class="tiny muted" style="margin-top:6px;display:flex;justify-content:space-between">' +
+          '<span>' + esc(p.current || '准备中…') + '</span><span>' + percent(pct) + '</span></div>' +
+        '<div class="kv" style="margin-top:13px">' +
+          stats.map(([k, v]) => '<div><div class="k">' + k + '</div><div class="v mono">' + esc(v) + '</div></div>').join('') +
+        '</div>' + sparkSvg(state.speed) +
+        (p.errors ? '<div class="tiny" style="color:var(--bad);margin-top:8px">错误 ' + p.errors + ' 个 · ' + esc(p.lastError || '') + '</div>' : '') +
+      '</div>'
+  }
+
+  function queueCardHtml() {
+    const snap = state.snap || {}
+    const queue = snap.queue || []
+    return '<div class="card-head"><h3>等待队列</h3><div class="spacer"></div><span class="badge neutral">' + queue.length + '</span></div>' +
+      (queue.length ? '<div>' + queue.map((job, i) => '<div class="queue-row"><span class="idx">' + (i + 1) + '</span>' +
+        routeHtml(job.srcLabel, job.dstLabel) +
+        '<div class="acts"><button class="btn small ghost" data-act="stop-job" data-id="' + esc(job.id) + '" title="取消">' + icon('x') + '</button></div></div>').join('') + '</div>'
+        : '<div class="empty">' + icon('clock') + '<b>队列为空</b>同一时间只运行一个任务，其余会在此排队。</div>')
+  }
+
+  function paintOverviewLive() {
+    const box = $('ov-active')
+    if (!box) return
+    const snap = state.snap
+    box.innerHTML = activeCardHtml(snap && snap.active)
+    const q = $('ov-queue')
+    if (q) q.innerHTML = queueCardHtml()
+    const meta = $('ov-hero-meta')
+    if (meta && snap) {
+      meta.innerHTML =
+        '<div><b>' + esc(snap.version || '—') + '</b><span>版本</span></div>' +
+        '<div><b>' + (snap.rcPort ? ':' + snap.rcPort : '—') + '</b><span>RC 端口</span></div>' +
+        '<div><b>' + uptimeText(snap.uptimeMs) + '</b><span>运行时长</span></div>' +
+        '<div><b>' + remotesList().length + '</b><span>远端</span></div>'
+    }
+    if (snap) {
+      const phase = snap.phase || 'starting'
+      const dot = $('ov-dot')
+      if (dot) dot.className = 'big-dot ' + (phase === 'ready' ? 'ok' : phase === 'error' ? 'bad' : 'warn')
+      const phaseEl = $('ov-phase')
+      if (phaseEl) phaseEl.textContent = phase === 'ready' ? '守护进程运行正常' : phase === 'error' ? '守护进程异常' : '正在启动 rclone'
+      const msgEl = $('ov-msg')
+      if (msgEl) msgEl.textContent = snap.message || '等待 rclone 就绪…'
+    }
+  }
+
+  function sparkSvg(samples) {
+    if (!samples || samples.length < 2) return ''
+    const max = Math.max(1, ...samples)
+    const step = 100 / (samples.length - 1)
+    const pts = samples.map((v, i) => (i * step).toFixed(2) + ',' + (30 - (Number(v) / max) * 26).toFixed(2))
+    const area = '0,32 ' + pts.join(' ') + ' 100,32'
+    return '<svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">' +
+      '<polygon class="area" points="' + area + '"></polygon>' +
+      '<polyline points="' + pts.join(' ') + '"></polyline></svg>'
   }
 
   // ---------- 浏览 ----------
-  async function loadBrowse(subPath) {
-    if (!state.selected) { renderBrowseEmpty(); return }
-    const host = $('tab-browse')
-    host.innerHTML = '<div class="panel"><div class="panel-body muted">正在读取目录…</div></div>'
-    try {
-      const data = await api('/api/browse?remote=' + encodeURIComponent(state.selected) + '&path=' + encodeURIComponent(subPath || ''))
-      state.path = data.path || ''
-      state.entries = data.entries || []
-      renderBrowse(data)
-    } catch (error) {
-      host.innerHTML = '<div class="panel"><div class="panel-body"><div class="error-box">' + esc(error.message) + '</div></div></div>'
-    }
+  function remoteOptions(selected) {
+    const remotes = remotesList()
+    if (!remotes.length) return '<option value="">（暂无远端）</option>'
+    return remotes.map((r) => '<option value="' + esc(r.name) + '"' + (r.name === selected ? ' selected' : '') + '>' +
+      esc(r.name) + ' — ' + esc(r.basePath) + '</option>').join('')
   }
 
-  function renderBrowseEmpty() {
-    $('tab-browse').innerHTML = `
-      <div class="panel"><div class="empty">
-        <div class="big">🗂️</div>
-        <div>${state.remotes.length ? '在左侧选择一个远端开始浏览' : '先创建一个本地目录远端'}</div>
-        <div class="small" style="margin-top:6px">远端由 rclone 的 config 管理，类型为 local。</div>
-      </div></div>`
-  }
-
-  function renderBrowse(data) {
-    if (!state.selected) { renderBrowseEmpty(); return }
-    const segments = (state.path || '').split('/').filter(Boolean)
-    const crumbs = ['<button data-crumb="">' + esc(state.selected) + ':</button>']
-      .concat(segments.map((part, index) => {
-        const prefix = segments.slice(0, index + 1).join('/')
-        return '<span>/</span><button data-crumb="' + esc(prefix) + '">' + esc(part) + '</button>'
-      })).join('')
-    const rows = state.entries.map((entry) => `
-      <tr class="${entry.isDir ? 'row-click' : ''}" data-entry="${esc(entry.path)}" data-dir="${entry.isDir ? '1' : '0'}">
-        <td><div class="file-name">${icon(entry.isDir ? 'dir' : 'file')}<span class="name">${esc(entry.name)}</span></div></td>
-        <td class="muted">${entry.isDir ? '目录' : bytes(entry.size)}</td>
-        <td class="muted small">${entry.modTime ? timeText(entry.modTime) : '—'}</td>
-      </tr>`).join('')
-    $('tab-browse').innerHTML = `
-      <div class="panel">
-        <div class="panel-head">
-          <button class="btn small" id="browse-up" ${state.path ? '' : 'disabled'}>↑ 上一级</button>
-          <div class="crumb">${crumbs}</div>
-          <div class="spacer"></div>
-          <button class="btn small" id="browse-refresh">刷新</button>
-        </div>
-        ${state.entries.length ? `
-        <table class="table">
-          <thead><tr><th>名称</th><th>大小</th><th>修改时间</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>` : '<div class="empty">这个目录是空的</div>'}
-      </div>
-      <div class="small muted" style="margin-top:10px">后端路径：<span class="mono">${esc(data.absPath || '')}</span></div>`
-    $('browse-up').onclick = () => {
-      const parts = (state.path || '').split('/').filter(Boolean)
-      parts.pop()
-      loadBrowse(parts.join('/'))
-    }
-    $('browse-refresh').onclick = () => loadBrowse(state.path)
-    $('tab-browse').querySelectorAll('[data-crumb]').forEach((el) => {
-      el.onclick = () => loadBrowse(el.getAttribute('data-crumb'))
-    })
-    $('tab-browse').querySelectorAll('tr[data-entry]').forEach((row) => {
-      row.onclick = () => {
-        if (row.getAttribute('data-dir') !== '1') return
-        loadBrowse(row.getAttribute('data-entry'))
-      }
-    })
-  }
-
-  // ---------- 同步 ----------
-  function renderSyncForm() {
-    const options = state.remotes.map((remote) => `<option value="${esc(remote.name)}">${esc(remote.name)} — ${esc(remote.basePath)}</option>`).join('')
-    if (!state.sync.srcRemote || !state.remotes.some((r) => r.name === state.sync.srcRemote)) {
-      state.sync.srcRemote = state.selected || (state.remotes[0] && state.remotes[0].name) || ''
-    }
-    if (!state.sync.dstRemote || !state.remotes.some((r) => r.name === state.sync.dstRemote)) {
-      const other = state.remotes.find((r) => r.name !== state.sync.srcRemote) || state.remotes[0]
-      state.sync.dstRemote = other ? other.name : ''
-    }
-    $('tab-sync').innerHTML = `
-      <div class="panel">
-        <div class="panel-head"><h3>新建同步任务</h3><div class="spacer"></div>
-          <span class="small muted">rclone sync：让目标与源完全一致（会删除目标多余文件）</span>
-        </div>
-        <div class="panel-body">
-          <div class="form-grid">
-            <div class="field">
-              <label>源远端</label>
-              <select id="sync-src-remote">${options}</select>
-              <input id="sync-src-path" placeholder="源目录（相对远端根，留空表示根目录）" value="${esc(state.sync.srcPath)}" />
-            </div>
-            <div class="field">
-              <label>目标远端</label>
-              <select id="sync-dst-remote">${options}</select>
-              <input id="sync-dst-path" placeholder="目标目录（例如 backup/2026-12-04）" value="${esc(state.sync.dstPath)}" />
-            </div>
-            <div class="field">
-              <label>限速（可选）</label>
-              <input id="sync-bwlimit" placeholder="例如 5M、500K；留空不限速" value="${esc(state.sync.bwlimit)}" />
-              <span class="hint">本地盘同步通常很快；限速后能清楚看到实时进度。</span>
-            </div>
-          </div>
-          <div class="actions">
-            <label class="check"><input type="checkbox" id="sync-dry" ${state.sync.dryRun ? 'checked' : ''} /> 预演（dry-run，不写入目标）</label>
-            <div class="spacer"></div>
-            <button class="btn small" id="sync-use-browse">填入当前浏览目录</button>
-            <button class="btn primary" id="sync-start">开始同步</button>
-          </div>
-          <div id="job-panel">${state.job ? jobPanelHtml(state.job) : '<div class="empty" style="padding:28px 10px">还没有运行中的任务。选择源和目标后点击「开始同步」。</div>'}</div>
-        </div>
-      </div>`
-    if (state.sync.srcRemote) $('sync-src-remote').value = state.sync.srcRemote
-    if (state.sync.dstRemote) $('sync-dst-remote').value = state.sync.dstRemote
-    $('sync-src-remote').onchange = () => {
-      state.sync.srcRemote = $('sync-src-remote').value
-      if (state.sync.dstRemote === state.sync.srcRemote) {
-        const other = state.remotes.find((r) => r.name !== state.sync.srcRemote)
-        if (other) {
-          state.sync.dstRemote = other.name
-          renderSyncForm()
-        }
-      }
-    }
-    $('sync-dst-remote').onchange = () => { state.sync.dstRemote = $('sync-dst-remote').value }
-    $('sync-src-path').oninput = () => { state.sync.srcPath = $('sync-src-path').value }
-    $('sync-dst-path').oninput = () => { state.sync.dstPath = $('sync-dst-path').value }
-    $('sync-bwlimit').oninput = () => { state.sync.bwlimit = $('sync-bwlimit').value }
-    $('sync-dry').onchange = () => { state.sync.dryRun = $('sync-dry').checked }
-    $('sync-use-browse').onclick = () => {
-      if (!state.selected) { toast('先在左侧选择远端', true); return }
-      state.sync.srcRemote = state.selected
-      state.sync.srcPath = state.path
-      renderSyncForm()
-    }
-    $('sync-start').onclick = startSync
-    bindJobButtons()
-  }
-
-  function statusLabel(job) {
-    return { running: '同步中', success: '完成', error: '失败', stopped: '已取消', 'dry-run': '预演完成' }[job.status] || job.status
-  }
-
-  function jobPanelHtml(job) {
-    const p = job.progress || {}
-    const running = job.status === 'running'
-    const bad = job.status === 'error'
-    const done = job.status === 'success' || job.status === 'dry-run'
-    const statusText = statusLabel(job)
-    return `
-      <div class="progress-wrap">
-        <div class="job-line">
-          <span class="status-pill ${esc(job.status)}">${esc(statusText)}</span>
-          <span class="mono">${esc(job.srcLabel)} → ${esc(job.dstLabel)}</span>
-          <span class="spacer"></span>
-          ${running ? '<button class="btn small danger" id="job-stop">取消任务</button>' : ''}
-        </div>
-        <div class="bar ${done ? 'done' : bad ? 'bad' : ''}" style="margin-top:10px"><i id="job-bar" style="width:${Number(p.percent || 0)}%"></i></div>
-        <div class="metrics">
-          <div class="metric"><div class="k">进度</div><div class="v" id="job-percent">${Number(p.percent || 0).toFixed(1)}%</div></div>
-          <div class="metric"><div class="k">已传输</div><div class="v" id="job-bytes">${bytes(p.bytes)} <span class="small muted">/ ${bytes(p.totalBytes)}</span></div></div>
-          <div class="metric"><div class="k">速度</div><div class="v" id="job-speed">${running ? speed(p.speed) : '—'}</div></div>
-          <div class="metric"><div class="k">剩余时间</div><div class="v" id="job-eta">${running ? eta(p.eta) : '—'}</div></div>
-        </div>
-        <div class="metrics" style="grid-template-columns:2fr 1fr 1fr">
-          <div class="metric"><div class="k">当前文件</div><div class="v mono small" id="job-current" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.current || '—')}</div></div>
-          <div class="metric"><div class="k">文件数</div><div class="v" id="job-transfers">${Number(job.stats && job.stats.transfers || 0)} / ${Number(job.stats && job.stats.totalTransfers || 0)}</div></div>
-          <div class="metric"><div class="k">错误</div><div class="v" id="job-errors">${Number(p.errors || 0)}</div></div>
-        </div>
-        <div class="small muted" style="margin-top:9px" id="job-meta">开始：${timeText(job.startedAt)}${job.finishedAt ? ' · 结束：' + timeText(job.finishedAt) : ''}</div>
-        ${(job.error || p.lastError) ? '<div class="error-box" id="job-error">' + esc(job.error || p.lastError) + '</div>' : ''}
-      </div>`
-  }
-
-  function bindJobButtons() {
-    const stop = $('job-stop')
-    if (stop) stop.onclick = stopJob
-  }
-
-  function updateJobPanel(job) {
-    const panel = $('job-panel')
-    if (!panel) return
-    const running = job.status === 'running'
-    const p = job.progress || {}
-    const bar = $('job-bar')
-    if (!bar) { panel.innerHTML = jobPanelHtml(job); bindJobButtons(); return }
-    const pill = panel.querySelector('.status-pill')
-    if (pill) { pill.className = 'status-pill ' + job.status; pill.textContent = statusLabel(job) }
-    if (bar) bar.style.width = Number(p.percent || 0) + '%'
-    if ($('job-percent')) $('job-percent').textContent = Number(p.percent || 0).toFixed(1) + '%'
-    if ($('job-bytes')) $('job-bytes').innerHTML = bytes(p.bytes) + ' <span class="small muted">/ ' + bytes(p.totalBytes) + '</span>'
-    if ($('job-speed')) $('job-speed').textContent = running ? speed(p.speed) : '—'
-    if ($('job-eta')) $('job-eta').textContent = running ? eta(p.eta) : '—'
-    if ($('job-current')) $('job-current').textContent = p.current || '—'
-    if ($('job-transfers')) $('job-transfers').textContent = Number(job.stats && job.stats.transfers || 0) + ' / ' + Number(job.stats && job.stats.totalTransfers || 0)
-    if ($('job-errors')) $('job-errors').textContent = Number(p.errors || 0)
-    if ($('job-meta')) $('job-meta').textContent = '开始：' + timeText(job.startedAt) + (job.finishedAt ? ' · 结束：' + timeText(job.finishedAt) : '')
-    if ((job.error || p.lastError) && !$('job-error')) {
-      const box = document.createElement('div')
-      box.className = 'error-box'
-      box.id = 'job-error'
-      box.textContent = job.error || p.lastError
-      panel.querySelector('.progress-wrap').appendChild(box)
-    } else if ($('job-error')) {
-      $('job-error').textContent = job.error || p.lastError || ''
-    }
-    if (!running) {
-      const stop = $('job-stop')
-      if (stop) stop.remove()
-      const barEl = $('job-bar')
-      if (barEl) barEl.parentElement.className = 'bar ' + (job.status === 'error' ? 'bad' : 'done')
-    }
-  }
-
-  async function refreshJobView() {
-    if (!state.job) return
-    try {
-      const job = await api('/api/jobs/' + encodeURIComponent(state.job.id))
-      state.job = job
-      updateJobPanel(job)
-    } catch (error) { /* ignore */ }
-  }
-
-  async function startSync() {
-    if (state.busy) return
-    state.sync.srcPath = $('sync-src-path').value.trim()
-    state.sync.dstPath = $('sync-dst-path').value.trim()
-    state.sync.srcRemote = $('sync-src-remote').value
-    state.sync.dstRemote = $('sync-dst-remote').value
-    state.sync.dryRun = $('sync-dry').checked
-    state.sync.bwlimit = $('sync-bwlimit').value.trim()
-    if (!state.sync.srcRemote || !state.sync.dstRemote) { toast('请选择源和目标的远端', true); return }
-    state.busy = true
-    $('sync-start').disabled = true
-    try {
-      const job = await api('/api/sync', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(state.sync),
-      })
-      state.job = job
-      switchTab('sync')
-      updateJobPanel(job)
-      toast('同步任务已开始')
-    } catch (error) {
-      toast(String(error.message || error), true)
-    } finally {
-      state.busy = false
-      $('sync-start').disabled = false
-    }
-  }
-
-  async function stopJob() {
-    if (!state.job) return
-    try {
-      const job = await api('/api/jobs/' + encodeURIComponent(state.job.id) + '/stop', { method: 'POST' })
-      state.job = job
-      updateJobPanel(job)
-      toast('任务已取消')
-      await refreshHistory()
-    } catch (error) {
-      toast(String(error.message || error), true)
-    }
-  }
-
-  // ---------- 历史 / 错误 ----------
-  async function refreshHistory() {
-    try {
-      const data = await api('/api/history')
-      state.jobs = data.jobs || []
-      $('badge-history').textContent = String(state.jobs.length)
-      if (state.tab === 'history') renderHistory()
-    } catch (error) { /* ignore */ }
-  }
-
-  function renderHistory() {
-    const host = $('tab-history')
-    if (!state.jobs.length) {
-      host.innerHTML = '<div class="panel"><div class="empty"><div class="big">🕘</div><div>还没有同步历史</div></div></div>'
+  function renderBrowse() {
+    const remote = state.browse.remote
+    if (!remote) {
+      view.innerHTML = '<div class="card"><div class="empty">' + icon('server') + '<b>还没有可浏览的远端</b>' +
+        '先创建一个本地远端，再浏览文件。<div style="margin-top:14px"><button class="btn primary" data-act="new-remote">' +
+        icon('plus') + '新建本地远端</button></div></div></div>'
       return
     }
-    const rows = state.jobs.map((job) => {
-      const p = job.progress || {}
-      const label = { running: '同步中', success: '成功', error: '失败', stopped: '已取消', 'dry-run': '预演' }[job.status] || job.status
-      return `
-        <tr class="row-click" data-job="${esc(job.id)}">
-          <td class="small muted">${timeText(job.startedAt)}</td>
-          <td><div class="mono small">${esc(job.srcLabel)} <span class="muted">→</span> ${esc(job.dstLabel)}</div></td>
-          <td><span class="status-pill ${esc(job.status)}">${esc(label)}</span></td>
-          <td class="small">${bytes(p.bytes)}</td>
-          <td class="small muted">${job.finishedAt ? elapsed(new Date(job.finishedAt) - new Date(job.startedAt)) : '—'}</td>
-          <td class="small" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${job.error ? '#ffb3bf' : 'var(--muted)'}">${esc(job.error || '')}</td>
-        </tr>
-        ${state.detail === job.id ? '<tr><td colspan="6">' + historyDetail(job) + '</td></tr>' : ''}`
+    if (!state.browse.data || state.browse.data.remote !== remote) {
+      view.innerHTML = '<div class="card"><div class="card-body"><div class="toolbar">' +
+        '<span class="spinner"></span><span class="muted small">正在读取 ' + esc(remote) + ' …</span></div></div></div>'
+      loadBrowse()
+      return
+    }
+    const data = state.browse.data
+    const segments = String(data.path || '').split('/').filter(Boolean)
+    let crumb = '<button data-act="browse-root">' + esc(remote) + ':</button>'
+    let acc = ''
+    segments.forEach((seg, i) => {
+      acc = acc ? acc + '/' + seg : seg
+      crumb += '<span class="sep">/</span><button data-act="browse-enter" data-path="' + esc(acc) + '">' + esc(seg) + '</button>'
+    })
+    const list = data.entries || []
+    const rows = list.map((entry) => {
+      const isDir = entry.isDir
+      return '<tr>' +
+        '<td><div class="file-name' + (isDir ? ' dir' : '') + '">' + icon(isDir ? 'folder' : 'file') +
+          '<span class="nm' + (isDir ? ' link' : '') + '"' + (isDir ? ' data-act="browse-enter" data-path="' + esc(entry.path) + '"' : '') + '>' +
+          esc(entry.name) + '</span></div></td>' +
+        '<td class="num muted">' + (isDir ? '—' : bytes(entry.size)) + '</td>' +
+        '<td class="muted nowrap">' + esc(entry.modTime ? timeText(entry.modTime) : '—') + '</td>' +
+        '<td class="actions">' +
+          (isDir
+            ? '<button class="btn small" data-act="browse-enter" data-path="' + esc(entry.path) + '">打开</button>'
+            : '<button class="btn small ghost" data-act="preview-file" data-path="' + esc(entry.path) + '">' + icon('eye') + '预览</button>' +
+              '<a class="btn small ghost" href="/api/file?remote=' + encodeURIComponent(remote) + '&path=' + encodeURIComponent(entry.path) + '&download=1" download>' + icon('download') + '下载</a>') +
+          '<button class="btn small danger" data-act="delete-entry" data-path="' + esc(entry.path) + '" data-dir="' + (isDir ? '1' : '0') + '">' + icon('trash') + '</button>' +
+        '</td></tr>'
     }).join('')
-    host.innerHTML = `
-      <div class="panel">
-        <div class="panel-head"><h3>传输历史</h3><div class="spacer"></div>
-          <button class="btn small" id="history-refresh">刷新</button>
-        </div>
-        <table class="table">
-          <thead><tr><th>开始时间</th><th>任务</th><th>状态</th><th>传输量</th><th>耗时</th><th>错误</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-      <div class="small muted" style="margin-top:10px">历史保存在应用数据目录，最多保留 100 条。</div>`
-    $('history-refresh').onclick = refreshHistory
-    host.querySelectorAll('tr[data-job]').forEach((row) => {
-      row.onclick = () => {
-        const id = row.getAttribute('data-job')
-        state.detail = state.detail === id ? null : id
-        renderHistory()
-      }
-    })
+    view.innerHTML =
+      '<div class="card">' +
+        '<div class="card-head"><div class="crumb" style="flex:1">' + crumb + '</div>' +
+          '<span class="faint tiny mono truncate" title="' + esc(data.absPath) + '">' + esc(data.absPath) + '</span></div>' +
+        '<div class="card-body tight"><div class="toolbar">' +
+          '<button class="btn small" data-act="browse-up"' + (data.path ? '' : ' disabled') + '>' + icon('up') + '上一级</button>' +
+          '<button class="btn small" data-act="browse-refresh">' + icon('refresh') + '刷新</button>' +
+          '<button class="btn small" data-act="new-folder">' + icon('folder-plus') + '新建文件夹</button>' +
+          '<div class="spacer"></div>' +
+          '<span class="faint tiny">' + (data.summary ? data.summary.dirs + ' 个目录 · ' + data.summary.files + ' 个文件 · ' + bytes(data.summary.bytes) : '') + '</span>' +
+          '<button class="btn small ok" data-act="use-as-src">' + icon('download') + '设为源</button>' +
+          '<button class="btn small ok" data-act="use-as-dst">' + icon('download') + '设为目标</button>' +
+        '</div></div>' +
+        '<div class="table-wrap">' + (rows
+          ? '<table class="table"><thead><tr><th>名称</th><th class="num">大小</th><th>修改时间</th><th class="actions">操作</th></tr></thead><tbody>' + rows + '</tbody></table>'
+          : '<div class="empty">' + icon('folder') + '<b>目录为空</b>可以新建文件夹，或从同步任务写入文件。</div>') +
+        '</div>' +
+      '</div>'
   }
 
-  function historyDetail(job) {
-    const p = job.progress || {}
-    const lines = []
-    lines.push('源：' + job.srcLabel)
-    lines.push('目标：' + job.dstLabel)
-    lines.push('状态：' + job.status + (job.dryRun ? '（dry-run）' : ''))
-    lines.push('传输：' + bytes(p.bytes) + ' / ' + bytes(p.totalBytes) + '，文件 ' + Number(job.stats && job.stats.transfers || 0) + ' 个')
-    if (p.eta !== null && p.eta !== undefined) lines.push('剩余：' + eta(p.eta))
-    if (job.error) lines.push('错误：' + job.error)
-    if (job.stats && job.stats.lastError) lines.push('rclone lastError：' + job.stats.lastError)
-    if (job.output && job.output.length) lines.push('输出：\n' + job.output.join('\n'))
-    return '<div class="history-detail"><h4>任务详情</h4><pre>' + esc(lines.join('\n')) + '</pre></div>'
-  }
-
-  async function refreshErrors() {
+  async function loadBrowse() {
+    const remote = state.browse.remote
+    if (!remote) return
+    state.browse.loading = true
     try {
-      const data = await api('/api/errors')
-      state.errors = data.errors || []
-      $('badge-errors').textContent = String(state.errors.length)
-      if (state.tab === 'errors') renderErrors()
-    } catch (error) { /* ignore */ }
+      const data = await api('/api/browse?remote=' + encodeURIComponent(remote) + '&path=' + encodeURIComponent(state.browse.path || ''))
+      state.browse.data = data
+      state.browse.path = data.path || ''
+      state.browse.error = ''
+    } catch (error) {
+      state.browse.data = { remote, path: state.browse.path, entries: [], summary: { dirs: 0, files: 0, bytes: 0 }, absPath: '' }
+      state.browse.error = error.message
+      toast(error.message, true)
+    } finally {
+      state.browse.loading = false
+      if (state.page === 'browse') renderBrowse()
+    }
   }
 
-  function renderErrors() {
-    const host = $('tab-errors')
-    if (!state.errors.length) {
-      host.innerHTML = '<div class="panel"><div class="empty"><div class="big">✅</div><div>最近没有错误</div><div class="small" style="margin-top:6px">同步失败或 rclone 报错时会出现在这里。</div></div></div>'
+  function openPreview(remote, path) {
+    const name = String(path).split('/').pop() || path
+    const ext = (name.split('.').pop() || '').toLowerCase()
+    const image = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'ico'].includes(ext)
+    const pdf = ext === 'pdf'
+    openModal(
+      '<div class="modal-head"><h3>' + esc(name) + '</h3><p class="mono truncate">' + esc(remote) + ':' + esc(path) + '</p></div>' +
+      '<div class="modal-body preview-body" id="preview-body"><div class="empty"><span class="spinner"></span></div></div>' +
+      '<div class="modal-foot"><a class="btn" href="/api/file?remote=' + encodeURIComponent(remote) + '&path=' + encodeURIComponent(path) + '&download=1" download>' +
+      icon('download') + '下载</a><button class="btn" data-confirm="0">关闭</button></div>',
+      true
+    )
+    const body = $('preview-body')
+    if (image) {
+      body.innerHTML = '<img alt="' + esc(name) + '" src="/api/file?remote=' + encodeURIComponent(remote) + '&path=' + encodeURIComponent(path) + '" />'
       return
     }
-    host.innerHTML = `
-      <div class="panel">
-        <div class="panel-head"><h3>最近错误</h3><div class="spacer"></div>
-          <button class="btn small" id="errors-refresh">刷新</button>
-        </div>
-        <div class="panel-body" style="display:flex;flex-direction:column;gap:9px">
-          ${state.errors.slice().reverse().map((item) => `
-            <div class="error-box" style="margin-top:0">
-              <div class="small muted" style="margin-bottom:4px">${esc(item.time || '')}</div>
-              <div class="mono small">${esc(item.message)}</div>
-            </div>`).join('')}
-        </div>
-      </div>`
-    $('errors-refresh').onclick = refreshErrors
-  }
-
-  // ---------- 标签页 ----------
-  function switchTab(tab) {
-    state.tab = tab
-    document.querySelectorAll('.tab').forEach((el) => {
-      el.classList.toggle('active', el.getAttribute('data-tab') === tab)
-    })
-    for (const name of ['browse', 'sync', 'history', 'errors']) {
-      $('tab-' + name).style.display = name === tab ? 'block' : 'none'
+    if (pdf) {
+      body.innerHTML = '<iframe title="PDF 预览" src="/api/file?remote=' + encodeURIComponent(remote) + '&path=' + encodeURIComponent(path) + '"></iframe>'
+      return
     }
-    if (tab === 'browse') { if (state.selected) loadBrowse(state.path); else renderBrowseEmpty() }
-    if (tab === 'sync') { renderSyncForm(); if (state.job) refreshJobView() }
-    if (tab === 'history') refreshHistory()
-    if (tab === 'errors') refreshErrors()
+    api('/api/text?remote=' + encodeURIComponent(remote) + '&path=' + encodeURIComponent(path))
+      .then((data) => {
+        if (data.binary) {
+          body.innerHTML = '<div class="empty">' + icon('file') + '<b>二进制文件</b>该格式无法在页面内预览，请下载后查看。</div>'
+          return
+        }
+        body.innerHTML = '<div class="preview-note">' + icon('file') + '<span>' + bytes(data.size) + ' · ' + esc(data.mimeType || 'text/plain') +
+          (data.truncated ? ' · 仅显示前 ' + bytes(data.content.length) : '') + '</span></div>' +
+          '<pre>' + esc(data.content || '（空文件）') + '</pre>'
+      })
+      .catch((error) => {
+        body.innerHTML = '<div class="empty">' + icon('alert') + '<b>无法预览</b>' + esc(error.message) + '</div>'
+      })
   }
 
-  // ---------- 事件绑定 ----------
-  document.querySelectorAll('.tab').forEach((el) => {
-    el.onclick = () => switchTab(el.getAttribute('data-tab'))
-  })
-  $('remote-list').addEventListener('click', (event) => {
-    const card = event.target.closest('[data-remote]')
-    if (!card) return
-    selectRemote(card.getAttribute('data-remote'))
-  })
-  $('btn-new-remote').onclick = openRemoteModal
-  $('remote-cancel').onclick = closeRemoteModal
-  $('remote-form').onsubmit = submitRemote
-  $('remote-modal').addEventListener('click', (event) => {
-    if (event.target === $('remote-modal')) closeRemoteModal()
-  })
-  $('startup-retry').onclick = async () => {
-    $('startup-err').textContent = ''
-    $('startup-retry-wrap').style.display = 'none'
-    try { await api('/api/restart', { method: 'POST' }) } catch (e) { /* ignore */ }
-    setTimeout(boot, 800)
+  // ---------- 传输 ----------
+  function renderTransfers() {
+    const draft = state.syncDraft
+    view.innerHTML =
+      '<div class="grid cols-2">' +
+        '<div class="card"><div class="card-head"><h3>新建同步任务</h3><span class="sub">任务将进入队列，一次运行一个</span></div>' +
+          '<form id="sync-form" class="card-body"><div class="form-grid">' +
+            '<div class="field"><label>源远端</label><select name="srcRemote">' + remoteOptions(draft.srcRemote) + '</select></div>' +
+            '<div class="field"><label>目标远端</label><select name="dstRemote">' + remoteOptions(draft.dstRemote) + '</select></div>' +
+            '<div class="field"><label>源路径</label><input name="srcPath" value="' + esc(draft.srcPath) + '" placeholder="/ 或 sub/dir" autocomplete="off" /></div>' +
+            '<div class="field"><label>目标路径</label><input name="dstPath" value="' + esc(draft.dstPath) + '" placeholder="/ 或 backup/dir" autocomplete="off" /></div>' +
+            '<div class="field"><label>模式</label><select name="mode">' +
+              '<option value="sync"' + (draft.mode === 'sync' ? ' selected' : '') + '>镜像同步（删除目标多余文件）</option>' +
+              '<option value="copy"' + (draft.mode === 'copy' ? ' selected' : '') + '>增量复制（保留目标文件）</option></select></div>' +
+            '<div class="field"><label>限速</label><input name="bwlimit" value="' + esc(draft.bwlimit) + '" placeholder="留空或 5M、500K" list="bw-options" autocomplete="off" />' +
+              '<datalist id="bw-options"><option value="off">不限速</option><option value="1M">1 MB/s</option><option value="5M">5 MB/s</option><option value="10M">10 MB/s</option></datalist></div>' +
+            '<div class="field"><label>包含规则（include）</label><input name="include" value="' + esc(draft.include) + '" placeholder="*.jpg,*.png" autocomplete="off" /></div>' +
+            '<div class="field"><label>排除规则（exclude）</label><input name="exclude" value="' + esc(draft.exclude) + '" placeholder="*.tmp,node_modules/**" autocomplete="off" /></div>' +
+            '<div class="full toolbar"><label class="check"><input type="checkbox" name="dryRun"' + (draft.dryRun ? ' checked' : '') + ' />试运行（只统计不写入）</label>' +
+              '<div class="spacer"></div>' +
+              '<button type="button" class="btn small ghost" data-act="swap-sync">' + icon('swap') + '交换源与目标</button>' +
+              '<button type="submit" class="btn primary">' + icon('play') + '开始同步</button></div>' +
+          '</div></form></div>' +
+        '<div class="card" id="tr-live"></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h3>队列与进度</h3><span class="sub">实时事件流</span>' +
+        '<div class="spacer"></div><span class="badge neutral" id="tr-conn">—</span></div>' +
+        '<div id="tr-queue"></div></div>' +
+      '<div class="card"><div class="card-head"><h3>计划任务</h3><span class="sub">按固定间隔自动入队</span>' +
+        '<div class="spacer"></div><button class="btn small" data-act="toggle-schedule-form">' + icon('plus') + '新建计划</button></div>' +
+        '<div id="sch-form-box" hidden><form id="schedule-form" class="card-body"><div class="form-grid">' +
+          '<div class="field"><label>计划名称</label><input name="name" placeholder="例如 每日备份" autocomplete="off" /></div>' +
+          '<div class="field"><label>间隔（分钟）</label><input name="intervalMinutes" type="number" min="1" max="10080" value="60" /></div>' +
+          '<div class="field"><label>源远端</label><select name="srcRemote">' + remoteOptions(draft.srcRemote) + '</select></div>' +
+          '<div class="field"><label>目标远端</label><select name="dstRemote">' + remoteOptions(draft.dstRemote) + '</select></div>' +
+          '<div class="field"><label>源路径</label><input name="srcPath" value="' + esc(draft.srcPath) + '" placeholder="/" autocomplete="off" /></div>' +
+          '<div class="field"><label>目标路径</label><input name="dstPath" value="' + esc(draft.dstPath) + '" placeholder="/" autocomplete="off" /></div>' +
+          '<div class="full toolbar"><label class="check"><input type="checkbox" name="enabled" checked />启用</label>' +
+            '<div class="spacer"></div><button type="button" class="btn small ghost" data-act="toggle-schedule-form">取消</button>' +
+            '<button type="submit" class="btn primary">' + icon('check') + '创建计划</button></div>' +
+        '</div></form></div>' +
+        '<div id="sch-list"></div></div>'
+    paintTransfersLive()
+    paintScheduleList()
   }
 
-  boot()
-  setInterval(refreshHistory, 5000)
-  setInterval(refreshErrors, 10000)
-})()
+  function paintTransfersLive() {
+    const live = $('tr-live')
+    if (live) live.innerHTML = activeCardHtml(state.snap && state.snap.active)
+    const queueBox = $('tr-queue')
+    if (queueBox) {
+      const queue = (state.snap && state.snap.queue) || []
+      queueBox.innerHTML = queue.length
+        ? queue.map((job, i) => '<div class="queue-row"><span class="idx">' + (i + 1) + '</span>' + routeHtml(job.srcLabel, job.dstLabel) +
+            '<span class="badge neutral">' + esc(MODE_LABEL[job.mode] || job.mode) + '</span>' +
+            '<div class="acts"><button class="btn small ghost" data-act="stop-job" data-id="' + esc(job.id) + '">' + icon('x') + '取消</button></div></div>').join('')
+        : '<div class="empty">' + icon('clock') + '<b>队列为空</b>提交同步任务后会显示在这里。</div>'
+    }
+    const conn = $('tr-conn')
+    if (conn) {
+      conn.textContent = state.connected ? '实时连接' : '轮询模式'
+      conn.dataset.st = state.connected ? 'success' : 'queued'
+    }
+  }
+
+  function paintScheduleList() {
+    const box = $('sch-list')
+    if (!box) return
+    if (!state.schedules.length) {
+      box.innerHTML = '<div class="empty">' + icon('clock') + '<b>还没有计划任务</b>创建一个计划，让同步按间隔自动执行。</div>'
+      return
+    }
+    box.innerHTML = '<div class="table-wrap"><table class="table"><thead><tr>' +
+      '<th>名称</th><th>路径</th><th>间隔</th><th>下次运行</th><th>状态</th><th class="actions">操作</th></tr></thead><tbody>' +
+      state.schedules.map((item) => '<tr>' +
+        '<td><b>' + esc(item.name) + '</b><div class="tiny muted">' + esc(MODE_LABEL[item.mode] || item.mode) + (item.dryRun ? ' · 演练' : '') + '</div></td>' +
+        '<td style="max-width:260px">' + routeHtml(item.srcRemote + ':' + (item.srcPath || '/'), item.dstRemote + ':' + (item.dstPath || '/')) + '</td>' +
+        '<td class="nowrap">' + item.intervalMinutes + ' 分钟</td>' +
+        '<td class="muted nowrap">' + (item.enabled ? esc(timeText(item.nextRunAt)) : '—') + '</td>' +
+        '<td>' + (item.enabled ? '<span class="badge" data-st="success">已启用</span>' : '<span class="badge neutral">已暂停</span>') + '</td>' +
+        '<td class="actions">' +
+          '<button class="btn small ghost" data-act="run-schedule" data-id="' + esc(item.id) + '">' + icon('play') + '立即运行</button>' +
+          '<button class="btn small ghost" data-act="toggle-schedule" data-id="' + esc(item.id) + '" data-enabled="' + (item.enabled ? '0' : '1') + '">' +
+            (item.enabled ? '暂停' : '启用') + '</button>' +
+          '<button class="btn small danger" data-act="delete-schedule" data-id="' + esc(item.id) + '">' + icon('trash') + '</button>' +
+        '</td></tr>').join('') +
+      '</tbody></table></div>'
+  }
+
+  // ---------- 历史 ----------
+  function renderHistory() {
+    view.innerHTML = '<div class="card"><div class="card-head"><h3>任务记录</h3>' +
+      '<span class="sub">保留最近 ' + esc(state.settings.historyLimit || 500) + ' 条</span></div>' +
+      '<div id="history-body"></div></div>'
+    paintHistoryTable()
+  }
+
+  function paintHistoryTable() {
+    const box = $('history-body')
+    if (!box) return
+    const filters = [
+      ['all', '全部'], ['running', '运行中'], ['queued', '排队'], ['success', '成功'],
+      ['error', '失败'], ['stopped', '已取消'], ['dry-run', '演练']
+    ]
+    const counts = { all: state.history.length }
+    for (const job of state.history) counts[job.status] = (counts[job.status] || 0) + 1
+    const filter = state.filter
+    const list = filter === 'all' ? state.history : state.history.filter((job) => job.status === filter)
+    const filtersHtml = '<div class="card-body tight"><div class="filters">' + filters.map(([value, label]) => {
+      const n = counts[value] || 0
+      return '<button data-act="filter-history" data-filter="' + value + '" class="' + (filter === value ? 'active' : '') + '">' +
+        label + (n ? ' ' + n : '') + '</button>'
+    }).join('') + '</div></div>'
+    const rows = list.map((job) => {
+      const p = job.progress || {}
+      const duration = job.startedAt ? ((job.finishedAt ? new Date(job.finishedAt).getTime() : Date.now()) - new Date(job.startedAt).getTime()) : 0
+      return '<tr class="row-click" data-act="view-job" data-id="' + esc(job.id) + '">' +
+        '<td class="nowrap muted">' + esc(timeText(job.startedAt || job.createdAt)) + '</td>' +
+        '<td>' + statusBadge(job.status) + '</td>' +
+        '<td><span class="badge neutral">' + esc(MODE_LABEL[job.mode] || job.mode) + '</span>' + (job.dryRun ? ' <span class="tiny faint">演练</span>' : '') + '</td>' +
+        '<td style="max-width:320px">' + routeHtml(job.srcLabel, job.dstLabel) + '</td>' +
+        '<td class="num">' + bytes(p.bytes || (job.stats && job.stats.bytes) || 0) + '</td>' +
+        '<td class="num muted nowrap">' + (duration ? durationText(duration) : '—') + '</td>' +
+        '<td class="actions">' +
+          '<button class="btn small ghost" data-act="view-job" data-id="' + esc(job.id) + '">详情</button>' +
+          (job.status !== 'running' && job.status !== 'queued'
+            ? '<button class="btn small ghost" data-act="retry-job" data-id="' + esc(job.id) + '">' + icon('refresh') + '重试</button>' : '') +
+          '<button class="btn small danger" data-act="delete-job" data-id="' + esc(job.id) + '">' + icon('trash') + '</button>' +
+        '</td></tr>'
+    }).join('')
+    box.innerHTML = filtersHtml + (list.length
+      ? '<div class="table-wrap"><table class="table"><thead><tr><th>开始时间</th><th>状态</th><th>模式</th><th>路径</th>' +
+        '<th class="num">数据量</th><th class="num">耗时</th><th class="actions">操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      : '<div class="empty">' + icon('history') + '<b>没有匹配的任务</b>调整筛选条件，或到「传输」页创建同步任务。</div>')
+  }
+
+  async function openJobModal(id) {
+    openModal(
+      '<div class="modal-head"><h3>任务详情</h3><p class="mono">' + esc(id) + '</p></div>' +
+      '<div class="modal-body" id="job-detail"><div class="empty"><span class="spinner"></span></div></div>' +
+      '<div class="modal-foot"><button class="btn" data-confirm="0">关闭</button></div>',
+      true
+    )
+    try {
+      const job = await api('/api/jobs/' + encodeURIComponent(id))
+      const p = job.progress || {}
+      const duration = job.startedAt ? ((job.finishedAt ? new Date(job.finishedAt).getTime() : Date.now()) - new Date(job.startedAt).getTime()) : 0
+      const body = $('job-detail')
+      if (!body) return
+      const rows = [
+        ['状态', statusBadge(job.status)],
+        ['模式', esc(MODE_LABEL[job.mode] || job.mode) + (job.dryRun ? ' · 试运行' : '')],
+        ['源', '<span class="mono">' + esc(job.srcFs) + '</span>'],
+        ['目标', '<span class="mono">' + esc(job.dstFs) + '</span>'],
+        ['创建时间', esc(timeText(job.createdAt))],
+        ['开始时间', esc(timeText(job.startedAt))],
+        ['结束时间', esc(timeText(job.finishedAt))],
+        ['耗时', duration ? durationText(duration) : '—'],
+        ['数据量', bytes(p.bytes || (job.stats && job.stats.bytes) || 0) + ' / ' + bytes(p.totalBytes || (job.stats && job.stats.totalBytes) || 0)],
+        ['文件数', ((p.transfers || (job.stats && job.stats.transfers)) || 0) + ' / ' + ((p.totalTransfers || (job.stats && job.stats.totalTransfers)) || 0)],
+        ['限速', esc(job.bwlimit || '不限速')],
+        ['规则', esc([job.include ? 'include ' + job.include : '', job.exclude ? 'exclude ' + job.exclude : ''].filter(Boolean).join(' · ') || '—')]
+      ]
+      body.innerHTML = '<div class="kv">' + rows.map(([k, v]) => '<div><div class="k">' + k + '</div><div class="v">' + v + '</div></div>').join('') + '</div>' +
+        (job.error ? '<div class="banner" style="margin-top:4px"><span>' + icon('alert') + '</span><span>' + esc(job.error) + '</span></div>' : '') +
+        (job.output && job.output.length ? '<div><div class="k" style="margin-bottom:6px">输出</div><pre class="json" style="border:1px solid var(--line);border-radius:10px">' +
+          esc(job.output.join('\n')) + '</pre></div>' : '')
+    } catch (error) {
+      const body = $('job-detail')
+      if (body) body.innerHTML = '<div class="empty">' + icon('alert') + '<b>无法加载任务</b>' + esc(error.message) + '</div>'
+    }
+  }
+
+  // ---------- 诊断 ----------
+  function renderDiagnostics() {
+    const d = state.diagnostics
+    view.innerHTML =
+      '<div class="grid cols-2">' +
+        '<div class="card"><div class="card-head"><h3>守护进程</h3><div class="spacer"></div>' +
+          '<button class="btn small ghost" data-act="restart-daemon">' + icon('refresh') + '重启</button></div>' +
+          '<div class="card-body" id="diag-live"><div class="empty"><span class="spinner"></span></div></div></div>' +
+        '<div class="card"><div class="card-head"><h3>存储</h3></div><div class="card-body" id="diag-store">' +
+          (d ? '<div class="kv">' +
+            '<div><div class="k">数据目录</div><div class="v mono tiny">' + esc(d.dataDir) + '</div></div>' +
+            '<div><div class="k">数据库</div><div class="v mono tiny">' + esc(d.dbFile) + '</div></div>' +
+            '<div><div class="k">数据库大小</div><div class="v">' + bytes(d.dbSize) + '</div></div>' +
+            '<div><div class="k">累计任务</div><div class="v">' + ((d.totals && d.totals.jobs) || 0) + '</div></div>' +
+            '</div>' : '<div class="empty">正在读取…</div>') + '</div></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h3>配置与迁移</h3>' +
+        '<div class="spacer"></div>' +
+        '<a class="btn small ghost" href="/api/config/export" download="rclone-config.json">' + icon('export') + '导出</a>' +
+        '<button class="btn small ghost" data-act="import-config">' + icon('import') + '导入</button>' +
+        '<input type="file" id="import-file" accept=".json,application/json" hidden /></div>' +
+        (d && d.config ? '<details><summary>查看 rclone 配置（config dump）</summary><pre class="json">' +
+          esc(JSON.stringify(d.config, null, 2)) + '</pre></details>'
+          : '<div class="card-body muted small">配置暂时不可用。</div>') + '</div>' +
+      '<div class="card"><div class="card-head"><h3>错误与告警</h3><span class="sub">任务失败与日志中的错误行</span>' +
+        '<div class="spacer"></div><button class="btn small ghost" data-act="refresh-diagnostics">' + icon('refresh') + '刷新</button></div>' +
+        (state.errors.length
+          ? '<div>' + state.errors.map((item) => '<div class="list-row">' + icon('alert') +
+              '<div class="grow"><div class="title">' + esc(item.message) + '</div>' +
+              '<div class="sub">' + esc(item.source === 'task' ? '任务' : '日志') + (item.time ? ' · ' + esc(timeText(item.time)) : '') + '</div></div></div>').join('') + '</div>'
+          : '<div class="empty">' + icon('check') + '<b>暂无错误</b>任务与守护进程运行正常。</div>') + '</div>' +
+      '<div class="card"><div class="card-head"><h3>运行日志</h3><span class="sub">最新在上</span><div class="spacer"></div>' +
+        '<button class="btn small ghost" data-act="refresh-log">' + icon('refresh') + '刷新日志</button></div>' +
+        '<pre class="logbox" id="log-box">' + esc(state.log || '（暂无日志）') + '</pre></div>'
+    paintDiagnosticsLive()
+  }
+
+  function diagLiveHtml() {
+    const snap = state.snap
+    if (!snap) return '<div class="empty">正在读取…</div>'
+    const phase = snap.phase === 'ready' ? '就绪' : snap.phase === 'error' ? '异常' : '启动中'
+    return '<div class="kv">' +
+      '<div><div class="k">状态</div><div class="v">' + esc(phase) + '</div></div>' +
+      '<div><div class="k">版本</div><div class="v mono">' + esc(snap.version || '—') + '</div></div>' +
+      '<div><div class="k">RC 端口</div><div class="v mono">' + (snap.rcPort || '—') + '</div></div>' +
+      '<div><div class="k">进程 PID</div><div class="v mono">' + (snap.pid || '—') + '</div></div>' +
+      '<div><div class="k">自动重启次数</div><div class="v">' + (snap.restarts || 0) + '</div></div>' +
+      '<div><div class="k">运行时长</div><div class="v">' + uptimeText(snap.uptimeMs) + '</div></div>' +
+      '<div><div class="k">rclone 可执行文件</div><div class="v mono tiny">' + esc(snap.rcloneBinary || '—') + '</div></div>' +
+      '<div><div class="k">远端数量</div><div class="v">' + remotesList().length + '</div></div>' +
+      '</div>' + (snap.error ? '<div class="banner" style="margin-top:14px">' + icon('alert') + '<span>' + esc(snap.error) + '</span></div>' : '')
+  }
+
+  function paintDiagnosticsLive() {
+    const box = $('diag-live')
+    if (box) box.innerHTML = diagLiveHtml()
+  }
+
+  function paintDiagnostics() {
+    if (state.page !== 'diagnostics') return
+    renderDiagnostics()
+    const log = $('log-box')
+    if (log) log.textContent = state.log || '（暂无日志）'
+  }
+
+  // ---------- 设置 ----------
+  function renderSettings() {
+    const s = state.settings
+    const snap = state.snap || {}
+    view.innerHTML =
+      '<div class="grid cols-2">' +
+        '<div class="card"><div class="card-head"><h3>运行偏好</h3></div>' +
+          '<form id="settings-form" class="card-body"><div class="form-grid">' +
+            '<div class="field"><label>历史保留条数</label><input type="number" name="historyLimit" min="50" max="2000" step="50" value="' + Number(s.historyLimit || 500) + '" />' +
+              '<span class="hint">50 – 2000，超出后自动清理最旧记录。</span></div>' +
+            '<div class="field"><label>进度刷新间隔（毫秒）</label><input type="number" name="statsIntervalMs" min="500" max="5000" step="100" value="' + Number(s.statsIntervalMs || 1000) + '" />' +
+              '<span class="hint">500 – 5000，越小越实时。</span></div>' +
+            '<div class="field"><label>默认限速</label><input name="defaultBwlimit" value="' + esc(s.defaultBwlimit || '') + '" placeholder="留空或 5M" />' +
+              '<span class="hint">仅作为新建同步表单的默认值。</span></div>' +
+            '<div class="field"><label>主题</label><select name="theme">' +
+              '<option value="dark"' + (s.theme === 'dark' ? ' selected' : '') + '>深色</option>' +
+              '<option value="light"' + (s.theme === 'light' ? ' selected' : '') + '>浅色</option>' +
+              '<option value="auto"' + (s.theme === 'auto' ? ' selected' : '') + '>跟随系统</option></select></div>' +
+            '<div class="full"><label class="check"><input type="checkbox" name="autoRestart"' + (s.autoRestart ? ' checked' : '') + ' />守护进程异常时自动重启 rclone</label></div>' +
+            '<div class="full toolbar"><div class="spacer"></div><button type="submit" class="btn primary">' + icon('check') + '保存设置</button></div>' +
+          '</div></form></div>' +
+        '<div class="card"><div class="card-head"><h3>关于</h3></div><div class="card-body">' +
+          '<div class="kv">' +
+            '<div><div class="k">应用版本</div><div class="v mono">' + esc(snap.version || '1.76.0') + '</div></div>' +
+            '<div><div class="k">数据目录</div><div class="v mono tiny">' + esc(snap.dataDir || '—') + '</div></div>' +
+            '<div><div class="k">数据库</div><div class="v mono tiny">' + esc(snap.dbFile || '—') + '</div></div>' +
+            '<div><div class="k">实时通道</div><div class="v">' + (state.connected ? 'SSE 已连接' : '轮询回退') + '</div></div>' +
+          '</div>' +
+          '<div class="tiny faint" style="margin-top:14px;line-height:1.8">' +
+            '快捷键：Alt+1…6 切换页面，Alt+N 新建远端，Esc 关闭弹窗。<br>' +
+            '同步与浏览均限制在远端的基础目录内，避免误操作其它文件。' +
+          '</div>' +
+        '</div></div>' +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h3>维护</h3><span class="sub">谨慎操作</span></div><div class="card-body toolbar">' +
+        '<button class="btn danger" data-act="clear-history">' + icon('trash') + '清空历史记录</button>' +
+        '<button class="btn" data-act="restart-daemon">' + icon('refresh') + '重启 rclone 守护</button>' +
+        '<div class="spacer"></div><span class="tiny faint">数据保存在本地 SQLite，删除后不可恢复。</span>' +
+      '</div></div>'
+  }
+
+  // ---------- 弹窗表单 ----------
+  function openRemoteModal(existing) {
+    const editing = Boolean(existing)
+    openModal(
+      '<div class="modal-head"><h3>' + (editing ? '编辑远端' : '新建本地远端') + '</h3>' +
+      '<p>' + (editing ? '修改本地目录映射；名称不可更改。' : '创建一个 rclone local 类型远端，指向本机目录。') + '</p></div>' +
+      '<form id="remote-form" data-mode="' + (editing ? 'edit' : 'create') + '" data-name="' + esc(existing ? existing.name : '') + '">' +
+        '<div class="modal-body">' +
+          '<div class="field"><label>远端名称</label><input name="name" value="' + esc(existing ? existing.name : '') + '" ' +
+            (editing ? 'readonly' : '') + ' placeholder="例如 src、backup" autocomplete="off" required />' +
+            '<span class="hint">字母、数字、下划线、短横线（1–40 位），会写入 rclone config。</span></div>' +
+          '<div class="field"><label>本地目录</label><input name="path" value="' + esc(existing ? existing.basePath : '') + '" placeholder="/root/data 或 /home/me/Downloads" autocomplete="off" required />' +
+            '<span class="hint">目录不存在时会自动创建；浏览与同步都只在这个目录内进行。</span></div>' +
+          '<div class="err tiny" id="remote-err" style="color:var(--bad)"></div>' +
+        '</div>' +
+        '<div class="modal-foot">' + (editing
+          ? '<button type="button" class="btn danger left" data-act="delete-remote" data-name="' + esc(existing.name) + '">' + icon('trash') + '删除远端</button>' : '') +
+          '<button type="button" class="btn" data-confirm="0">取消</button>' +
+          '<button type="submit" class="btn primary">' + (editing ? '保存修改' : '创建远端') + '</button>' +
+        '</div>' +
+      '</form>'
+    )
+  }
+
+  function openMkdirModal() {
+    openModal(
+      '<div class="modal-head"><h3>新建文件夹</h3><p class="mono truncate">' + esc(state.browse.remote) + ':' + esc(state.browse.path || '/') + '</p></div>' +
+      '<form id="mkdir-form"><div class="modal-body"><div class="field"><label>文件夹名称</label>' +
+        '<input name="name" placeholder="例如 backups" autocomplete="off" required />' +
+        '<span class="hint">不能包含 / 或 .. 等路径字符。</span></div>' +
+        '<div class="tiny" id="mkdir-err" style="color:var(--bad)"></div></div>' +
+        '<div class="modal-foot"><button type="button" class="btn" data-confirm="0">取消</button>' +
+        '<button type="submit" class="btn primary">创建</button></div></form>'
+    )
+  }
+
+  // ---------- 动作分发 ----------
+  async function handleAction(act, el) {
+    const name = el.dataset.name || ''
+    const path = el.dataset.path || ''
+    const id = el.dataset.id || ''
+    switch (act) {
+      case 'goto':
+        goto(el.dataset.page || 'overview')
+        return
+      case 'select-remote':
+        state.browse.remote = name
+        state.browse.path = ''
+        state.browse.data = null
+        goto('browse')
+        return
+      case 'new-remote':
+        openRemoteModal(null)
+        return
+      case 'edit-remote': {
+        const remote = remotesList().find((item) => item.name === name)
+        if (remote) openRemoteModal(remote)
+        return
+      }
+      case 'delete-remote': {
+        const ok = await confirmDialog({
+          title: '删除远端 ' + name + '？',
+          body: '只会移除 rclone 配置与应用的远端记录，本机目录中的文件不会被删除。',
+          okText: '删除', danger: true
+        })
+        if (!ok) return
+        await del('/api/remotes/' + encodeURIComponent(name))
+        toast('已删除远端 ' + name)
+        if (state.browse.remote === name) { state.browse.remote = ''; state.browse.path = ''; state.browse.data = null }
+        await loadRemotes()
+        await loadUsage()
+        if (state.page === 'browse') renderBrowse()
+        return
+      }
+      case 'toggle-theme': {
+        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'
+        applyTheme(next)
+        state.settings.theme = next
+        await put('/api/settings', { theme: next }).catch(() => {})
+        return
+      }
+      case 'restart-daemon': {
+        const ok = await confirmDialog({
+          title: '重启 rclone 守护进程？',
+          body: '正在运行的任务可能会中断，重启后需要重新提交。',
+          okText: '重启', danger: true
+        })
+        if (!ok) return
+        toast('正在重启 rclone…')
+        try {
+          await post('/api/restart')
+          toast('rclone 已重启')
+          state.snap = await api('/api/status')
+          onSnapshot()
+          if (state.page === 'diagnostics') await loadDiagnostics()
+        } catch (error) { toast(error.message, true) }
+        return
+      }
+      case 'refresh-overview':
+        await Promise.allSettled([loadDashboard(), loadUsage()])
+        if (state.page === 'overview') renderOverview()
+        toast('已刷新')
+        return
+      case 'refresh-transfers':
+        await Promise.allSettled([loadSchedules()])
+        toast('已刷新')
+        return
+      case 'refresh-history':
+        await loadHistory()
+        toast('已刷新')
+        return
+      case 'refresh-diagnostics':
+        await loadDiagnostics()
+        if (state.page === 'diagnostics') renderDiagnostics()
+        toast('已刷新')
+        return
+      case 'refresh-settings':
+        await loadSettings()
+        if (state.page === 'settings') renderSettings()
+        toast('已重新载入')
+        return
+      case 'refresh-log':
+        await loadDiagnostics()
+        if (state.page === 'diagnostics') paintDiagnostics()
+        wrapLogLines()
+        return
+      case 'browse-root':
+        state.browse.path = ''
+        state.browse.data = null
+        renderBrowse()
+        await loadBrowse()
+        return
+      case 'browse-enter':
+        state.browse.path = path
+        state.browse.data = null
+        renderBrowse()
+        await loadBrowse()
+        return
+      case 'browse-up': {
+        const parts = String(state.browse.path || '').split('/').filter(Boolean)
+        parts.pop()
+        state.browse.path = parts.join('/')
+        state.browse.data = null
+        renderBrowse()
+        await loadBrowse()
+        return
+      }
+      case 'browse-refresh':
+        await loadBrowse()
+        return
+      case 'new-folder':
+        openMkdirModal()
+        return
+      case 'preview-file':
+        openPreview(state.browse.remote, path)
+        return
+      case 'delete-entry': {
+        const isDir = el.dataset.dir === '1'
+        const ok = await confirmDialog({
+          title: isDir ? '删除目录？' : '删除文件？',
+          body: (isDir ? '将递归删除该目录及其全部内容，' : '将删除文件，') + '此操作不可撤销。',
+          okText: '删除', danger: true
+        })
+        if (!ok) return
+        await post('/api/delete', { remote: state.browse.remote, path })
+        toast('已删除 ' + path)
+        state.browse.data = null
+        renderBrowse()
+        await loadBrowse()
+        loadUsage().catch(() => {})
+        loadDashboard().catch(() => {})
+        return
+      }
+      case 'use-as-src':
+        state.syncDraft.srcRemote = state.browse.remote
+        state.syncDraft.srcPath = state.browse.path || ''
+        toast('已设为同步源：' + state.browse.remote + ':' + (state.browse.path || '/'))
+        goto('transfers')
+        return
+      case 'use-as-dst':
+        state.syncDraft.dstRemote = state.browse.remote
+        state.syncDraft.dstPath = state.browse.path || ''
+        toast('已设为目标：' + state.browse.remote + ':' + (state.browse.path || '/'))
+        goto('transfers')
+        return
+      case 'swap-sync': {
+        const form = $('sync-form')
+        const values = form ? readForm(form) : state.syncDraft
+        const next = {
+          srcRemote: values.dstRemote, srcPath: values.dstPath,
+          dstRemote: values.srcRemote, dstPath: values.srcPath
+        }
+        state.syncDraft = Object.assign({}, state.syncDraft, values, next)
+        renderTransfers()
+        return
+      }
+      case 'stop-job': {
+        const running = state.snap && state.snap.active && state.snap.active.id === id
+        if (running) {
+          const ok = await confirmDialog({ title: '取消正在运行的任务？', body: '已传输的部分文件会保留。', okText: '取消任务', danger: true })
+          if (!ok) return
+        }
+        await post('/api/jobs/' + encodeURIComponent(id) + '/stop')
+        toast('任务已取消')
+        state.snap = await api('/api/status')
+        onSnapshot()
+        return
+      }
+      case 'retry-job':
+        await post('/api/jobs/' + encodeURIComponent(id) + '/retry')
+        toast('已重新加入队列')
+        await loadHistory()
+        goto('transfers')
+        return
+      case 'delete-job': {
+        const ok = await confirmDialog({ title: '删除这条历史记录？', body: '仅删除记录，不会影响已同步的文件。', okText: '删除', danger: true })
+        if (!ok) return
+        await del('/api/jobs/' + encodeURIComponent(id))
+        await loadHistory()
+        return
+      }
+      case 'view-job':
+        await openJobModal(id)
+        return
+      case 'filter-history':
+        state.filter = el.dataset.filter || 'all'
+        paintHistoryTable()
+        return
+      case 'clear-history': {
+        const ok = await confirmDialog({ title: '清空全部历史记录？', body: '会保留正在运行与排队中的任务，已完成的记录将被删除。', okText: '清空', danger: true })
+        if (!ok) return
+        const result = await del('/api/history')
+        toast('已清理 ' + (result.deleted || 0) + ' 条记录')
+        await loadHistory()
+        loadDashboard().catch(() => {})
+        return
+      }
+      case 'toggle-schedule-form': {
+        const box = $('sch-form-box')
+        if (box) box.hidden = !box.hidden
+        return
+      }
+      case 'run-schedule':
+        await post('/api/schedules/' + encodeURIComponent(id) + '/run')
+        toast('计划任务已入队')
+        await loadSchedules()
+        goto('transfers')
+        return
+      case 'toggle-schedule':
+        await patch('/api/schedules/' + encodeURIComponent(id), { enabled: el.dataset.enabled === '1' })
+        await loadSchedules()
+        toast('计划已更新')
+        return
+      case 'delete-schedule': {
+        const ok = await confirmDialog({ title: '删除这个计划任务？', body: '已产生的任务记录不会被删除。', okText: '删除', danger: true })
+        if (!ok) return
+        await del('/api/schedules/' + encodeURIComponent(id))
+        await loadSchedules()
+        toast('计划已删除')
+        return
+      }
+      case 'import-config':
+        $('import-file') && $('import-file').click()
+        return
+      default:
+        console.warn('未知操作', act)
+    }
+  }
+
+  function readForm(form) {
+    const data = {}
+    const fd = new FormData(form)
+    for (const [key, value] of fd.entries()) data[key] = typeof value === 'string' ? value : ''
+    form.querySelectorAll('input[type="checkbox"]').forEach((input) => {
+      if (input.name) data[input.name] = input.checked
+    })
+    return data
+  }
+
+  function wrapLogLines() {
+    const box = $('log-box')
+    if (!box) return
+    const text = state.log || ''
+    box.innerHTML = text.split('\n').map((line) =>
+      /ERROR|Failed|failed|error/i.test(line) ? '<span class="err">' + esc(line) + '</span>' : esc(line)
+    ).join('\n')
+  }
+
+  // ---------- 事件 ----------
+  document.addEventListener('click', async (event) => {
+    const confirmBtn = event.target.closest('[data-confirm]')
+    if (confirmBtn) {
+      event.preventDefault()
+      const ok = confirmBtn.dataset.confirm === '1'
+      const resolve = state.confirmResolve
+      state.confirmResolve = null
+      overlay.classList.remove('show')
+      modal.innerHTML = ''
+      if (resolve) resolve(ok)
+      return
+    }
+    if (event.target === overlay) {
+      closeModal()
+      return
+    }
+    const target = event.target.closest('[data-act]')
+    if (!target) return
+    try {
+      await handleAction(target.dataset.act, target)
+    } catch (error) {
+      toast(error && error.message ? error.message : String(error), true)
+    }
+  })
+
+  document.addEventListener('submit', async (event) => {
+    const form = event.target
+    const id = form && form.id
+    if (!id) return
+    if (id !== 'remote-form' && id !== 'mkdir-form' && id !== 'sync-form' && id !== 'schedule-form' && id !== 'settings-form') return
+    event.preventDefault()
+    try {
+      if (id === 'remote-form') {
+        const data = readForm(form)
+        if (!String(data.name || '').trim() || !String(data.path || '').trim()) {
+          $('remote-err').textContent = '请填写远端名称与本地目录'
+          return
+        }
+        const editing = form.dataset.mode === 'edit'
+        if (editing) {
+          await patch('/api/remotes/' + encodeURIComponent(form.dataset.name), { path: data.path })
+          toast('远端已更新')
+        } else {
+          await post('/api/remotes', { name: data.name, path: data.path })
+          toast('远端 ' + data.name + ' 已创建')
+        }
+        closeModal()
+        await loadRemotes()
+        await loadUsage()
+        if (state.page === 'browse') renderBrowse()
+        if (!editing) {
+          state.browse.remote = String(data.name).trim()
+          state.browse.path = ''
+          state.browse.data = null
+          goto('browse')
+        }
+        return
+      }
+      if (id === 'mkdir-form') {
+        const data = readForm(form)
+        if (!String(data.name || '').trim()) { $('mkdir-err').textContent = '请输入文件夹名称'; return }
+        await post('/api/mkdir', { remote: state.browse.remote, path: state.browse.path || '', name: data.name })
+        closeModal()
+        toast('文件夹已创建')
+        state.browse.data = null
+        await loadBrowse()
+        return
+      }
+      if (id === 'sync-form') {
+        const data = readForm(form)
+        state.syncDraft = Object.assign({}, state.syncDraft, data, { dryRun: Boolean(data.dryRun) })
+        if (!data.srcRemote || !data.dstRemote) { toast('请先选择源与目标远端', true); return }
+        const submit = form.querySelector('button[type="submit"]')
+        if (submit) submit.disabled = true
+        try {
+          await post('/api/sync', {
+            srcRemote: data.srcRemote, srcPath: data.srcPath, dstRemote: data.dstRemote, dstPath: data.dstPath,
+            mode: data.mode, dryRun: Boolean(data.dryRun), bwlimit: data.bwlimit,
+            include: data.include, exclude: data.exclude
+          })
+          toast((data.dryRun ? '试运行任务' : '同步任务') + '已加入队列')
+          state.snap = await api('/api/status')
+          onSnapshot()
+          paintTransfersLive()
+          loadDashboard().catch(() => {})
+        } finally {
+          if (submit) submit.disabled = false
+        }
+        return
+      }
+      if (id === 'schedule-form') {
+        const data = readForm(form)
+        if (!data.srcRemote || !data.dstRemote) { toast('请先选择源与目标远端', true); return }
+        await post('/api/schedules', {
+          name: data.name, srcRemote: data.srcRemote, srcPath: data.srcPath,
+          dstRemote: data.dstRemote, dstPath: data.dstPath, intervalMinutes: Number(data.intervalMinutes || 60),
+          enabled: Boolean(data.enabled)
+        })
+        toast('计划任务已创建')
+        const box = $('sch-form-box')
+        if (box) box.hidden = true
+        await loadSchedules()
+        return
+      }
+      if (id === 'settings-form') {
+        const data = readForm(form)
+        const next = await put('/api/settings', {
+          historyLimit: Number(data.historyLimit || 500),
+          statsIntervalMs: Number(data.statsIntervalMs || 1000),
+          defaultBwlimit: data.defaultBwlimit || '',
+          autoRestart: Boolean(data.autoRestart),
+          theme: data.theme || 'dark'
+        })
+        state.settings = next
+        applyTheme(next.theme)
+        toast('设置已保存')
+        if (state.page === 'settings') renderSettings()
+        return
+      }
+    } catch (error) {
+      const err = error && error.message ? error.message : String(error)
+      if (id === 'remote-form' && $('remote-err')) $('remote-err').textContent = err
+      if (id === 'mkdir-form' && $('mkdir-err')) $('mkdir-err').textContent = err
+      toast(err, true)
+    }
+  })
+
+  document.addEventListener('input', (event) => {
+    const form = event.target.closest && event.target.closest('#sync-form')
+    if (!form) return
+    const data = readForm(form)
+    state.syncDraft = Object.assign({}, state.syncDraft, data, { dryRun: Boolean(data.dryRun) })
+  })
+
+  document.addEventListener('change', async (event) => {
+    const input = event.target
+    if (!input || input.id !== 'import-file') return
+    const file = input.files && input.files[0]
+    if (!file) return
+    const submit = input
+    try {
+      const text = await file.text()
+      const payload = JSON.parse(text)
+      const result = await post('/api/config/import', payload)
+      toast('导入完成：远端 ' + (result.importedRemotes || 0) + ' 个，计划 ' + (result.importedSchedules || 0) + ' 个' +
+        ((result.failed && result.failed.length) ? '，失败 ' + result.failed.length : ''))
+      if (result.failed && result.failed.length) console.warn(result.failed)
+      await loadRemotes()
+      await loadUsage()
+      await loadSchedules()
+      await loadSettings()
+      if (state.page === 'diagnostics') renderDiagnostics()
+    } catch (error) {
+      toast('导入失败：' + (error && error.message ? error.message : String(error)), true)
+    } finally {
+      submit.value = ''
+    }
+  })
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      if (overlay.classList.contains('show')) closeModal()
+      return
+    }
+    if (!event.altKey || event.ctrlKey || event.metaKey) return
+    const map = { '1': 'overview', '2': 'browse', '3': 'transfers', '4': 'history', '5': 'diagnostics', '6': 'settings' }
+    if (map[event.key]) { event.preventDefault(); goto(map[event.key]) }
+    if (event.key.toLowerCase() === 'n') { event.preventDefault(); openRemoteModal(null) }
+  })
+
+  // ---------- 启动 ----------
+  async function init() {
+    let stored = 'dark'
+    try { stored = localStorage.getItem('rclone-theme') || 'dark' } catch { /* ignore */ }
+    applyTheme(stored)
+    const hash = String(location.hash || '').replace('#', '')
+    state.page = PAGES.some((page) => page.id === hash) ? hash : 'overview'
+    renderNav()
+    renderPageHead()
+    renderPage()
+    try {
+      await Promise.all([loadRemotes(), loadSettings()])
+    } catch (error) {
+      toast(error.message, true)
+    }
+    await Promise.allSettled([loadDashboard(), loadHistory(), loadSchedules(), loadUsage()])
+    if (state.page === 'overview') renderOverview()
+    if (state.page === 'browse') { state.browse.data = null; renderBrowse() }
+    if (state.page === 'transfers') renderTransfers()
+    if (state.page === 'history') renderHistory()
+    if (state.page === 'diagnostics') await loadDiagnostics()
+    if (state.page === 'settings') renderSettings()
+    try {
+      state.snap = await api('/api/status')
+      onSnapshot()
+    } catch { /* ignore */ }
+    startStream()
+    wrapLogLines()
+  }
+
+  window.addEventListener('hashchange', () => {
+    const page = String(location.hash || '').replace('#', '')
+    if (page && page !== state.page && PAGES.some((item) => item.id === page)) goto(page)
+  })
+
+  init()
+})();
 </script>
 </body>
 </html>
