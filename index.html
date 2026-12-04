@@ -376,13 +376,6 @@
   .preview-body pre { margin: 0; padding: 15px; max-height: 62vh; overflow: auto; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
   .preview-note { padding: 9px 15px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
 
-  #toast {
-    position: fixed; right: 22px; bottom: 22px; z-index: 200; max-width: 380px; padding: 11px 15px;
-    border-radius: 11px; border: 1px solid rgba(65,209,154,.4); background: var(--panel-solid);
-    box-shadow: var(--shadow); font-size: 12.5px; display: none; animation: pop .16s ease-out;
-  }
-  #toast.bad { border-color: rgba(255,107,129,.5); }
-
   .spinner {
     width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.2);
     border-top-color: var(--accent); animation: spin .7s linear infinite; display: inline-block;
@@ -394,6 +387,74 @@
   ::-webkit-scrollbar-thumb:hover { background: rgba(140,160,220,.4); }
   ::-webkit-scrollbar-track { background: transparent; }
 
+  /* ---------- 交互增强 ---------- */
+  .btn.is-busy { pointer-events: none; opacity: .82; }
+  .btn.is-busy > .ic { display: none; }
+  .btn.is-busy::before {
+    content: ""; width: 13px; height: 13px; border-radius: 50%; flex: none;
+    border: 2px solid rgba(140,160,220,.35); border-top-color: currentColor;
+    animation: spin .7s linear infinite;
+  }
+  .btn.primary.is-busy::before { border-color: rgba(255,255,255,.45); border-top-color: #fff; }
+
+  .table thead th { position: sticky; top: 0; z-index: 2; background: var(--panel-solid); }
+  .table tbody tr.row-click { cursor: pointer; }
+  .table-wrap.scroll-y { max-height: calc(100vh - 300px); }
+
+  #toasts {
+    position: fixed; right: 22px; bottom: 22px; z-index: 200; display: flex; flex-direction: column-reverse;
+    gap: 8px; align-items: flex-end; pointer-events: none;
+  }
+  .toast-item {
+    pointer-events: auto; display: flex; align-items: flex-start; gap: 9px; max-width: 400px;
+    padding: 11px 12px 11px 13px; border-radius: 11px; border: 1px solid rgba(65,209,154,.4);
+    background: var(--panel-solid); box-shadow: var(--shadow); font-size: 12.5px;
+    animation: toastIn .18s ease-out; transition: opacity .16s ease, transform .16s ease;
+  }
+  .toast-item.bad { border-color: rgba(255,107,129,.5); }
+  .toast-item .t-ic { color: var(--ok); margin-top: 1px; display: inline-flex; }
+  .toast-item.bad .t-ic { color: var(--bad); }
+  .toast-item .t-ic .ic { width: 16px; height: 16px; }
+  .toast-item .t-msg { flex: 1; overflow-wrap: anywhere; }
+  .toast-item .t-close {
+    border: 0; background: transparent; color: var(--faint); padding: 1px; border-radius: 5px;
+    display: inline-grid; place-items: center;
+  }
+  .toast-item .t-close:hover { color: var(--text); background: rgba(255,255,255,.08); }
+  .toast-item .t-close .ic { width: 13px; height: 13px; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } }
+
+  .mini-progress {
+    position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60;
+    background: rgba(109,141,255,.14); cursor: pointer;
+  }
+  .mini-progress[hidden] { display: none; }
+  .mini-progress > span {
+    display: block; height: 100%; width: 0;
+    background: linear-gradient(90deg, #5b7cff, #9a63ff); transition: width .4s ease;
+  }
+
+  #view.page-enter { animation: pageIn .22s ease-out; }
+  #page-head.page-enter { animation: pageIn .22s ease-out; }
+  @keyframes pageIn { from { opacity: 0; transform: translateY(6px); } }
+
+  .input-row { display: flex; gap: 6px; align-items: stretch; }
+  .input-row > input { flex: 1; min-width: 0; }
+  .input-row > .btn { flex: none; }
+  .picker-row:hover { background: rgba(109,141,255,.08) !important; }
+  .picker-row:last-child { border-bottom: 0 !important; }
+
+  html.theme-anim body,
+  html.theme-anim header.top,
+  html.theme-anim aside,
+  html.theme-anim .card,
+  html.theme-anim .modal,
+  html.theme-anim .toast-item { transition: background-color .24s ease, border-color .24s ease, color .18s ease; }
+
+  .menu-btn { display: none; }
+  .drawer-backdrop { position: fixed; inset: 0; z-index: 45; background: rgba(4,7,14,.5); backdrop-filter: blur(2px); }
+  .drawer-backdrop[hidden] { display: none; }
+
   @media (max-width: 1080px) {
     .layout { grid-template-columns: 226px minmax(0, 1fr); }
     .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -401,8 +462,30 @@
   }
   @media (max-width: 860px) {
     .layout { grid-template-columns: 1fr; }
-    aside { display: none; }
+    .menu-btn { display: inline-flex; }
+    aside {
+      display: flex; position: fixed; z-index: 50; top: 0; bottom: 0; left: 0; width: min(300px, 84vw);
+      background: var(--panel-solid); box-shadow: var(--shadow); transform: translateX(-102%);
+      transition: transform .22s ease; padding-top: 20px;
+    }
+    body.side-open aside { transform: translateX(0); }
     .form-grid, .grid.cols-2, .grid.cols-3 { grid-template-columns: 1fr; }
+    .content { padding: 14px 14px 26px; }
+    .page-head { padding: 14px 14px 10px; flex-wrap: wrap; }
+    #toasts { right: 14px; left: 14px; bottom: 14px; align-items: stretch; }
+    .toast-item { max-width: none; }
+  }
+  @media (max-width: 640px) {
+    header.top { padding: 10px 12px; gap: 10px; }
+    header.top .titles p { display: none; }
+    header.top .status-chip span:last-child { display: none; }
+    header.top [data-act="restart-daemon"] { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
   }
 </style>
 </head>
@@ -434,11 +517,17 @@
   <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 20h14"/></symbol>
   <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3A4 4 0 0 0 13 5.34l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3A4 4 0 0 0 11 18.66l1.5-1.5"/></symbol>
 </svg>
 
 <div class="app">
+  <div class="mini-progress" id="mini-progress" data-act="goto" data-page="transfers" title="查看传输进度" hidden><span></span></div>
   <header class="top">
+    <button class="btn small icon menu-btn" data-act="toggle-side" title="菜单" aria-label="打开菜单">
+      <svg class="ic"><use href="#i-menu"></use></svg>
+    </button>
     <div class="brand">
       <div class="logo"><svg class="ic"><use href="#i-swap"></use></svg></div>
       <div class="titles">
@@ -481,12 +570,13 @@
       <div class="content" id="view"></div>
     </main>
   </div>
+  <div class="drawer-backdrop" id="side-backdrop" data-act="toggle-side" hidden></div>
 </div>
 
 <div class="overlay" id="overlay">
   <div class="modal" id="modal"></div>
 </div>
-<div id="toast"></div>
+<div id="toasts" aria-live="polite"></div>
 
 <script type="module">
   // 注册 acde:actions（入口页才拿得到这个模块）
@@ -651,12 +741,67 @@
   }
 
   function toast(message, bad) {
-    const el = $('toast')
-    el.textContent = message
-    el.className = bad ? 'bad' : ''
-    el.style.display = 'block'
-    clearTimeout(window.__toastTimer)
-    window.__toastTimer = setTimeout(() => { el.style.display = 'none' }, bad ? 6500 : 3800)
+    const box = $('toasts')
+    if (!box) return
+    while (box.children.length >= 4) box.removeChild(box.firstElementChild)
+    const item = document.createElement('div')
+    item.className = 'toast-item' + (bad ? ' bad' : '')
+    item.innerHTML = '<span class="t-ic">' + icon(bad ? 'alert' : 'check') + '</span>' +
+      '<span class="t-msg">' + esc(message) + '</span>' +
+      '<button class="t-close" aria-label="关闭">' + icon('x') + '</button>'
+    const close = () => {
+      clearTimeout(item.__timer)
+      item.style.opacity = '0'
+      item.style.transform = 'translateY(6px)'
+      setTimeout(() => item.remove(), 160)
+    }
+    item.querySelector('.t-close').addEventListener('click', close)
+    item.addEventListener('mouseenter', () => clearTimeout(item.__timer))
+    item.addEventListener('mouseleave', () => { item.__timer = setTimeout(close, 2200) })
+    item.__timer = setTimeout(close, bad ? 6500 : 3800)
+    box.appendChild(item)
+  }
+
+  const store = {
+    get(key, fallback) {
+      try { const value = localStorage.getItem(key); return value == null ? fallback : value } catch { return fallback }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, value) } catch { /* ignore */ }
+    }
+  }
+
+  async function withBusy(el, fn) {
+    if (!el || el.dataset.busy === '1') return
+    el.dataset.busy = '1'
+    const wasDisabled = el.disabled
+    el.disabled = true
+    el.classList.add('is-busy')
+    try { return await fn() }
+    finally {
+      delete el.dataset.busy
+      el.disabled = wasDisabled
+      el.classList.remove('is-busy')
+    }
+  }
+
+  function lockForm(form, on) {
+    const btn = form && form.querySelector('button[type="submit"]')
+    if (!btn) return
+    btn.disabled = on
+    btn.classList.toggle('is-busy', on)
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return } catch { /* fallback */ }
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    try { document.execCommand('copy') } catch { /* ignore */ }
+    ta.remove()
   }
 
   async function api(path, options) {
@@ -680,7 +825,10 @@
     document.documentElement.dataset.theme = next
     try { localStorage.setItem('rclone-theme', theme || 'dark') } catch { /* ignore */ }
     const btn = $('theme-toggle')
-    if (btn) btn.innerHTML = icon(next === 'light' ? 'moon' : 'moon')
+    if (btn) {
+      btn.innerHTML = icon(next === 'light' ? 'sun' : 'moon')
+      btn.title = next === 'light' ? '切换到深色主题' : '切换到浅色主题'
+    }
   }
 
   // ---------- 弹窗 ----------
@@ -697,6 +845,23 @@
     overlay.classList.remove('show')
     modal.innerHTML = ''
     if (resolve) resolve(false)
+  }
+  overlay.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return
+    const items = Array.from(modal.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter((el) => el.offsetParent !== null)
+    if (!items.length) return
+    const first = items[0]
+    const last = items[items.length - 1]
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+  })
+
+  function setSideOpen(open) {
+    document.body.classList.toggle('side-open', Boolean(open))
+    const backdrop = $('side-backdrop')
+    if (backdrop) backdrop.hidden = !open
   }
   function confirmDialog(opts) {
     return new Promise((resolve) => {
@@ -784,6 +949,21 @@
       loadSchedules().catch(() => {})
       loadUsage().catch(() => {})
     }
+    paintMiniProgress()
+  }
+
+  function paintMiniProgress() {
+    const el = $('mini-progress')
+    if (!el) return
+    const active = state.snap && state.snap.active
+    if (active && active.status === 'running') {
+      const pct = Number((active.progress && active.progress.percent) || 0)
+      el.hidden = false
+      const bar = el.querySelector('span')
+      if (bar) bar.style.width = Math.max(1, Math.min(100, pct)).toFixed(1) + '%'
+    } else {
+      el.hidden = true
+    }
   }
 
   // ---------- 顶部、导航与侧栏 ----------
@@ -851,7 +1031,10 @@
     const box = $('remote-list')
     const remotes = remotesList()
     if (!remotes.length) {
-      box.innerHTML = '<div class="side-empty">还没有远端<br><span class="tiny">点击「新建」创建第一个本地远端</span></div>'
+      box.innerHTML = '<div class="side-empty">还没有远端<br><span class="tiny">创建后即可浏览与同步</span>' +
+        '<div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">' +
+        '<button class="btn small primary" data-act="new-remote">' + icon('plus') + '新建远端</button>' +
+        '<button class="btn small ghost" data-act="quick-setup">快速创建示例</button></div></div>'
       return
     }
     box.innerHTML = remotes.map((remote) => {
@@ -878,7 +1061,10 @@
     const key = remotes.map((r) => r.name + '|' + r.basePath).join(',') + '||' + Object.keys(state.usage).join(',')
     if (key === state.lastRemoteKey) return
     state.lastRemoteKey = key
-    if (!state.browse.remote && remotes.length) state.browse.remote = remotes[0].name
+    if (!state.browse.remote && remotes.length) {
+      const saved = store.get('rclone-remote', '')
+      state.browse.remote = remotes.some((r) => r.name === saved) ? saved : remotes[0].name
+    }
     renderSidebar()
   }
 
@@ -909,10 +1095,19 @@
   function goto(page) {
     if (!PAGES.some((p) => p.id === page)) page = 'overview'
     state.page = page
+    store.set('rclone-page', page)
+    setSideOpen(false)
     try { if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page) } catch { /* ignore */ }
     renderNav()
     renderPageHead()
     renderPage()
+    const head = $('page-head')
+    ;[view, head].forEach((el) => {
+      if (!el) return
+      el.classList.remove('page-enter')
+      void el.offsetWidth
+      el.classList.add('page-enter')
+    })
     view.scrollTop = 0
     if (page === 'overview') {
       loadDashboard().catch(() => {})
@@ -941,7 +1136,10 @@
   async function loadRemotes() {
     const data = await api('/api/remotes')
     state.remotes = data.remotes || []
-    if (!state.browse.remote && state.remotes.length) state.browse.remote = state.remotes[0].name
+    if (!state.browse.remote && state.remotes.length) {
+      const saved = store.get('rclone-remote', '')
+      state.browse.remote = state.remotes.some((r) => r.name === saved) ? saved : state.remotes[0].name
+    }
     state.lastRemoteKey = ''
     renderSidebar()
   }
@@ -996,8 +1194,18 @@
     const dot = phase === 'ready' ? 'ok' : phase === 'error' ? 'bad' : 'warn'
     const phaseText = phase === 'ready' ? '守护进程运行正常' : phase === 'error' ? '守护进程异常' : '正在启动 rclone'
     const remotes = remotesList()
+    const onboarding = remotes.length ? '' :
+      '<div class="card"><div class="card-head"><h3>开始使用</h3><span class="sub">三步完成第一次同步</span></div>' +
+      '<div class="card-body"><div class="grid cols-3">' +
+        '<div class="list-row" style="border:0;padding:0"><span class="badge neutral">1</span><div class="grow"><div class="title">创建本地远端</div><div class="sub">把本机目录映射成一个 rclone 远端。</div></div></div>' +
+        '<div class="list-row" style="border:0;padding:0"><span class="badge neutral">2</span><div class="grow"><div class="title">浏览文件</div><div class="sub">查看、预览、下载或新建文件夹。</div></div></div>' +
+        '<div class="list-row" style="border:0;padding:0"><span class="badge neutral">3</span><div class="grow"><div class="title">创建同步</div><div class="sub">选择源与目标，实时查看进度。</div></div></div>' +
+      '</div><div class="toolbar" style="margin-top:14px">' +
+        '<button class="btn primary" data-act="new-remote">' + icon('plus') + '创建第一个远端</button>' +
+        '<button class="btn" data-act="quick-setup">' + icon('swap') + '一键创建示例远端</button></div></div></div>'
 
     view.innerHTML =
+      onboarding +
       '<div class="card"><div class="hero">' +
         '<span class="big-dot ' + dot + '" id="ov-dot"></span>' +
         '<div><h3 id="ov-phase">' + esc(phaseText) + '</h3><p id="ov-msg">' + esc(snap.message || '等待 rclone 就绪…') + '</p></div>' +
@@ -1160,7 +1368,7 @@
     const list = data.entries || []
     const rows = list.map((entry) => {
       const isDir = entry.isDir
-      return '<tr>' +
+      return '<tr class="' + (isDir ? 'row-click' : '') + '"' + (isDir ? ' data-act="browse-enter" data-path="' + esc(entry.path) + '"' : '') + '>' +
         '<td><div class="file-name' + (isDir ? ' dir' : '') + '">' + icon(isDir ? 'folder' : 'file') +
           '<span class="nm' + (isDir ? ' link' : '') + '"' + (isDir ? ' data-act="browse-enter" data-path="' + esc(entry.path) + '"' : '') + '>' +
           esc(entry.name) + '</span></div></td>' +
@@ -1171,6 +1379,7 @@
             ? '<button class="btn small" data-act="browse-enter" data-path="' + esc(entry.path) + '">打开</button>'
             : '<button class="btn small ghost" data-act="preview-file" data-path="' + esc(entry.path) + '">' + icon('eye') + '预览</button>' +
               '<a class="btn small ghost" href="/api/file?remote=' + encodeURIComponent(remote) + '&path=' + encodeURIComponent(entry.path) + '&download=1" download>' + icon('download') + '下载</a>') +
+          '<button class="btn small ghost" data-act="copy-path" data-path="' + esc(entry.path) + '" title="复制路径">' + icon('link') + '</button>' +
           '<button class="btn small danger" data-act="delete-entry" data-path="' + esc(entry.path) + '" data-dir="' + (isDir ? '1' : '0') + '">' + icon('trash') + '</button>' +
         '</td></tr>'
     }).join('')
@@ -1182,6 +1391,7 @@
           '<button class="btn small" data-act="browse-up"' + (data.path ? '' : ' disabled') + '>' + icon('up') + '上一级</button>' +
           '<button class="btn small" data-act="browse-refresh">' + icon('refresh') + '刷新</button>' +
           '<button class="btn small" data-act="new-folder">' + icon('folder-plus') + '新建文件夹</button>' +
+          '<button class="btn small ghost" data-act="copy-path" data-path="' + esc(data.path || '') + '" title="复制当前目录路径">' + icon('link') + '复制路径</button>' +
           '<div class="spacer"></div>' +
           '<span class="faint tiny">' + (data.summary ? data.summary.dirs + ' 个目录 · ' + data.summary.files + ' 个文件 · ' + bytes(data.summary.bytes) : '') + '</span>' +
           '<button class="btn small ok" data-act="use-as-src">' + icon('download') + '设为源</button>' +
@@ -1264,8 +1474,10 @@
           '<form id="sync-form" class="card-body"><div class="form-grid">' +
             '<div class="field"><label>源远端</label><select name="srcRemote">' + remoteOptions(draft.srcRemote) + '</select></div>' +
             '<div class="field"><label>目标远端</label><select name="dstRemote">' + remoteOptions(draft.dstRemote) + '</select></div>' +
-            '<div class="field"><label>源路径</label><input name="srcPath" value="' + esc(draft.srcPath) + '" placeholder="/ 或 sub/dir" autocomplete="off" /></div>' +
-            '<div class="field"><label>目标路径</label><input name="dstPath" value="' + esc(draft.dstPath) + '" placeholder="/ 或 backup/dir" autocomplete="off" /></div>' +
+            '<div class="field"><label>源路径</label><div class="input-row"><input name="srcPath" value="' + esc(draft.srcPath) + '" placeholder="/ 或 sub/dir" autocomplete="off" />' +
+              '<button type="button" class="btn small" data-act="pick-path" data-for="src" title="浏览选择文件夹">' + icon('folder') + '</button></div></div>' +
+            '<div class="field"><label>目标路径</label><div class="input-row"><input name="dstPath" value="' + esc(draft.dstPath) + '" placeholder="/ 或 backup/dir" autocomplete="off" />' +
+              '<button type="button" class="btn small" data-act="pick-path" data-for="dst" title="浏览选择文件夹">' + icon('folder') + '</button></div></div>' +
             '<div class="field"><label>模式</label><select name="mode">' +
               '<option value="sync"' + (draft.mode === 'sync' ? ' selected' : '') + '>镜像同步（删除目标多余文件）</option>' +
               '<option value="copy"' + (draft.mode === 'copy' ? ' selected' : '') + '>增量复制（保留目标文件）</option></select></div>' +
@@ -1277,7 +1489,7 @@
               '<div class="spacer"></div>' +
               '<button type="button" class="btn small ghost" data-act="swap-sync">' + icon('swap') + '交换源与目标</button>' +
               '<button type="submit" class="btn primary">' + icon('play') + '开始同步</button></div>' +
-          '</div></form></div>' +
+          '</div><div class="tiny" id="sync-err" style="color:var(--bad);margin-top:8px"></div></form></div>' +
         '<div class="card" id="tr-live"></div>' +
       '</div>' +
       '<div class="card"><div class="card-head"><h3>队列与进度</h3><span class="sub">实时事件流</span>' +
@@ -1386,7 +1598,7 @@
         '</td></tr>'
     }).join('')
     box.innerHTML = filtersHtml + (list.length
-      ? '<div class="table-wrap"><table class="table"><thead><tr><th>开始时间</th><th>状态</th><th>模式</th><th>路径</th>' +
+      ? '<div class="table-wrap scroll-y"><table class="table"><thead><tr><th>开始时间</th><th>状态</th><th>模式</th><th>路径</th>' +
         '<th class="num">数据量</th><th class="num">耗时</th><th class="actions">操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
       : '<div class="empty">' + icon('history') + '<b>没有匹配的任务</b>调整筛选条件，或到「传输」页创建同步任务。</div>')
   }
@@ -1570,6 +1782,81 @@
     )
   }
 
+  function openQuickSetup() {
+    openModal(
+      '<div class="modal-head"><h3>快速创建示例远端</h3><p>会创建 src 与 dst 两个本地远端，便于立即体验浏览与同步。</p></div>' +
+      '<form id="quick-form"><div class="modal-body"><div class="field"><label>基础目录</label>' +
+        '<input name="base" value="/root/rclone-demo" placeholder="/root/rclone-demo" autocomplete="off" required />' +
+        '<span class="hint">将创建 base/src 与 base/dst，目录不存在时自动创建。</span></div>' +
+        '<div class="tiny" id="quick-err" style="color:var(--bad)"></div></div>' +
+      '<div class="modal-foot"><button type="button" class="btn" data-confirm="0">取消</button>' +
+      '<button type="submit" class="btn primary">' + icon('check') + '创建</button></div></form>'
+    )
+  }
+
+  // ---------- 文件夹选择器 ----------
+  const picker = { which: 'src', remote: '', path: '', data: null }
+
+  function pickerTitle() {
+    return (picker.which === 'src' ? '源' : '目标') + '文件夹'
+  }
+
+  async function openPicker(which) {
+    const remotes = remotesList()
+    if (!remotes.length) { toast('请先创建远端', true); return }
+    picker.which = which
+    const wanted = which === 'src' ? state.syncDraft.srcRemote : state.syncDraft.dstRemote
+    picker.remote = (remotes.find((r) => r.name === wanted) || remotes[0]).name
+    picker.path = String((which === 'src' ? state.syncDraft.srcPath : state.syncDraft.dstPath) || '')
+      .replace(/^\/+|\/+$/g, '')
+    picker.data = null
+    openModal(
+      '<div class="modal-head"><h3>选择' + pickerTitle() + '</h3><p class="mono truncate">' + esc(picker.remote) + ':/' + esc(picker.path) + '</p></div>' +
+      '<div class="modal-body" id="picker-body"><div class="toolbar"><span class="spinner"></span><span class="muted small">正在读取…</span></div></div>' +
+      '<div class="modal-foot"><span class="left tiny muted">点击目录进入，选择当前目录作为' + pickerTitle() + '</span>' +
+      '<button class="btn" data-confirm="0">取消</button>' +
+      '<button class="btn primary" data-act="picker-choose">' + icon('check') + '选择此文件夹</button></div>',
+      true
+    )
+    await loadPicker()
+  }
+
+  async function loadPicker() {
+    try {
+      const data = await api('/api/browse?remote=' + encodeURIComponent(picker.remote) + '&path=' + encodeURIComponent(picker.path || ''))
+      picker.data = data
+      picker.path = data.path || ''
+    } catch (error) {
+      picker.data = { entries: [] }
+      toast(error.message, true)
+    }
+    const body = $('picker-body')
+    if (body) body.innerHTML = pickerBodyHtml()
+    const subtitle = modal.querySelector('.modal-head p')
+    if (subtitle) subtitle.textContent = picker.remote + ':/' + picker.path
+  }
+
+  function pickerBodyHtml() {
+    const dirs = ((picker.data && picker.data.entries) || []).filter((entry) => entry.isDir)
+    const segments = String(picker.path || '').split('/').filter(Boolean)
+    let crumb = '<button data-act="picker-root">' + esc(picker.remote) + ':</button>'
+    let acc = ''
+    segments.forEach((seg) => {
+      acc = acc ? acc + '/' + seg : seg
+      crumb += '<span class="sep">/</span><button data-act="picker-nav" data-path="' + esc(acc) + '">' + esc(seg) + '</button>'
+    })
+    const rows = dirs.map((dir) =>
+      '<button class="list-row picker-row" data-act="picker-nav" data-path="' + esc(dir.path) + '" style="width:100%;background:transparent;border:0;border-bottom:1px solid rgba(140,160,220,.08);color:inherit;text-align:left;cursor:pointer">' +
+        '<span class="file-name dir">' + icon('folder') + '<span class="nm">' + esc(dir.name) + '</span></span>' +
+        '<span style="flex:1"></span><span class="tiny faint">' + esc(dir.modTime ? timeText(dir.modTime) : '') + '</span></button>'
+    ).join('')
+    return '<div class="field" style="margin-bottom:11px"><select id="picker-remote">' + remoteOptions(picker.remote) + '</select></div>' +
+      '<div class="toolbar" style="margin-bottom:10px"><div class="crumb" style="flex:1">' + crumb + '</div>' +
+      '<button class="btn small" data-act="picker-up"' + (picker.path ? '' : ' disabled') + '>' + icon('up') + '上一级</button>' +
+      '<button class="btn small" data-act="picker-refresh">' + icon('refresh') + '</button></div>' +
+      (rows || '<div class="empty">' + icon('folder') + '<b>没有子目录</b>可以直接选择当前目录。</div>')
+  }
+
   // ---------- 动作分发 ----------
   async function handleAction(act, el) {
     const name = el.dataset.name || ''
@@ -1579,15 +1866,66 @@
       case 'goto':
         goto(el.dataset.page || 'overview')
         return
+      case 'toggle-side':
+        setSideOpen(!document.body.classList.contains('side-open'))
+        return
       case 'select-remote':
         state.browse.remote = name
         state.browse.path = ''
         state.browse.data = null
+        store.set('rclone-remote', name)
         goto('browse')
         return
       case 'new-remote':
         openRemoteModal(null)
         return
+      case 'quick-setup':
+        openQuickSetup()
+        return
+      case 'copy-path': {
+        const text = state.browse.remote + ':' + (path ? '/' + path : '/')
+        await copyText(text)
+        toast('已复制 ' + text)
+        return
+      }
+      case 'pick-path': {
+        const form = $('sync-form')
+        if (form) {
+          const values = readForm(form)
+          state.syncDraft = Object.assign({}, state.syncDraft, values, { dryRun: Boolean(values.dryRun) })
+        }
+        await openPicker(el.dataset.for === 'dst' ? 'dst' : 'src')
+        return
+      }
+      case 'picker-root':
+        picker.path = ''
+        await loadPicker()
+        return
+      case 'picker-up': {
+        const parts = String(picker.path || '').split('/').filter(Boolean)
+        parts.pop()
+        picker.path = parts.join('/')
+        await loadPicker()
+        return
+      }
+      case 'picker-nav':
+        picker.path = path
+        await loadPicker()
+        return
+      case 'picker-refresh':
+        await loadPicker()
+        return
+      case 'picker-choose': {
+        const fields = picker.which === 'src'
+          ? { remote: 'srcRemote', path: 'srcPath' }
+          : { remote: 'dstRemote', path: 'dstPath' }
+        state.syncDraft[fields.remote] = picker.remote
+        state.syncDraft[fields.path] = picker.path || ''
+        closeModal()
+        if (state.page === 'transfers') renderTransfers()
+        toast('已选择 ' + picker.remote + ':/' + picker.path)
+        return
+      }
       case 'edit-remote': {
         const remote = remotesList().find((item) => item.name === name)
         if (remote) openRemoteModal(remote)
@@ -1841,8 +2179,17 @@
     }
     const target = event.target.closest('[data-act]')
     if (!target) return
+    const act = target.dataset.act
+    const instant = ['goto', 'select-remote', 'new-remote', 'edit-remote', 'view-job', 'preview-file',
+      'new-folder', 'filter-history', 'toggle-schedule-form', 'swap-sync', 'use-as-src', 'use-as-dst',
+      'import-config', 'toggle-theme', 'toggle-side', 'quick-setup', 'pick-path', 'copy-path',
+      'picker-nav', 'picker-root', 'picker-up', 'picker-refresh', 'picker-choose'].includes(act)
     try {
-      await handleAction(target.dataset.act, target)
+      if (target.tagName === 'BUTTON' && !instant) {
+        await withBusy(target, () => handleAction(act, target))
+      } else {
+        await handleAction(act, target)
+      }
     } catch (error) {
       toast(error && error.message ? error.message : String(error), true)
     }
@@ -1852,8 +2199,9 @@
     const form = event.target
     const id = form && form.id
     if (!id) return
-    if (id !== 'remote-form' && id !== 'mkdir-form' && id !== 'sync-form' && id !== 'schedule-form' && id !== 'settings-form') return
+    if (id !== 'remote-form' && id !== 'mkdir-form' && id !== 'sync-form' && id !== 'schedule-form' && id !== 'settings-form' && id !== 'quick-form') return
     event.preventDefault()
+    lockForm(form, true)
     try {
       if (id === 'remote-form') {
         const data = readForm(form)
@@ -1891,26 +2239,57 @@
         await loadBrowse()
         return
       }
+      if (id === 'quick-form') {
+        const data = readForm(form)
+        const base = (String(data.base || '').trim() || '/root/rclone-demo').replace(/\/+$/, '')
+        const existing = remotesList()
+        const failed = []
+        for (const name of ['src', 'dst']) {
+          try {
+            if (existing.some((item) => item.name === name)) {
+              await patch('/api/remotes/' + encodeURIComponent(name), { path: base + '/' + name })
+            } else {
+              await post('/api/remotes', { name, path: base + '/' + name })
+            }
+          } catch { failed.push(name) }
+        }
+        if (failed.length) {
+          const errEl = $('quick-err')
+          if (errEl) errEl.textContent = '创建失败：' + failed.join('、')
+          toast('部分远端创建失败', true)
+          return
+        }
+        closeModal()
+        toast('示例远端 src 与 dst 已就绪')
+        await loadRemotes()
+        await loadUsage()
+        state.browse.remote = 'src'
+        state.browse.path = ''
+        state.browse.data = null
+        store.set('rclone-remote', 'src')
+        goto('browse')
+        return
+      }
       if (id === 'sync-form') {
         const data = readForm(form)
+        const errEl = $('sync-err')
+        if (errEl) errEl.textContent = ''
         state.syncDraft = Object.assign({}, state.syncDraft, data, { dryRun: Boolean(data.dryRun) })
-        if (!data.srcRemote || !data.dstRemote) { toast('请先选择源与目标远端', true); return }
-        const submit = form.querySelector('button[type="submit"]')
-        if (submit) submit.disabled = true
-        try {
-          await post('/api/sync', {
-            srcRemote: data.srcRemote, srcPath: data.srcPath, dstRemote: data.dstRemote, dstPath: data.dstPath,
-            mode: data.mode, dryRun: Boolean(data.dryRun), bwlimit: data.bwlimit,
-            include: data.include, exclude: data.exclude
-          })
-          toast((data.dryRun ? '试运行任务' : '同步任务') + '已加入队列')
-          state.snap = await api('/api/status')
-          onSnapshot()
-          paintTransfersLive()
-          loadDashboard().catch(() => {})
-        } finally {
-          if (submit) submit.disabled = false
+        if (!data.srcRemote || !data.dstRemote) {
+          if (errEl) errEl.textContent = '请先选择源与目标远端'
+          toast('请先选择源与目标远端', true)
+          return
         }
+        await post('/api/sync', {
+          srcRemote: data.srcRemote, srcPath: data.srcPath, dstRemote: data.dstRemote, dstPath: data.dstPath,
+          mode: data.mode, dryRun: Boolean(data.dryRun), bwlimit: data.bwlimit,
+          include: data.include, exclude: data.exclude
+        })
+        toast((data.dryRun ? '试运行任务' : '同步任务') + '已加入队列')
+        state.snap = await api('/api/status')
+        onSnapshot()
+        paintTransfersLive()
+        loadDashboard().catch(() => {})
         return
       }
       if (id === 'schedule-form') {
@@ -1947,7 +2326,10 @@
       const err = error && error.message ? error.message : String(error)
       if (id === 'remote-form' && $('remote-err')) $('remote-err').textContent = err
       if (id === 'mkdir-form' && $('mkdir-err')) $('mkdir-err').textContent = err
+      if (id === 'quick-form' && $('quick-err')) $('quick-err').textContent = err
       toast(err, true)
+    } finally {
+      if (document.body.contains(form)) lockForm(form, false)
     }
   })
 
@@ -1956,10 +2338,18 @@
     if (!form) return
     const data = readForm(form)
     state.syncDraft = Object.assign({}, state.syncDraft, data, { dryRun: Boolean(data.dryRun) })
+    const errEl = $('sync-err')
+    if (errEl && errEl.textContent) errEl.textContent = ''
   })
 
   document.addEventListener('change', async (event) => {
     const input = event.target
+    if (input && input.id === 'picker-remote') {
+      picker.remote = input.value
+      picker.path = ''
+      await loadPicker()
+      return
+    }
     if (!input || input.id !== 'import-file') return
     const file = input.files && input.files[0]
     if (!file) return
@@ -1986,6 +2376,24 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       if (overlay.classList.contains('show')) closeModal()
+      else if (document.body.classList.contains('side-open')) setSideOpen(false)
+      return
+    }
+    if (event.key === 'Enter' && state.confirmResolve) {
+      const tag = (document.activeElement && document.activeElement.tagName) || ''
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        event.preventDefault()
+        const resolve = state.confirmResolve
+        state.confirmResolve = null
+        overlay.classList.remove('show')
+        modal.innerHTML = ''
+        if (resolve) resolve(true)
+        return
+      }
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      const form = event.target.closest && event.target.closest('#sync-form')
+      if (form) { event.preventDefault(); form.requestSubmit() }
       return
     }
     if (!event.altKey || event.ctrlKey || event.metaKey) return
@@ -2000,7 +2408,10 @@
     try { stored = localStorage.getItem('rclone-theme') || 'dark' } catch { /* ignore */ }
     applyTheme(stored)
     const hash = String(location.hash || '').replace('#', '')
-    state.page = PAGES.some((page) => page.id === hash) ? hash : 'overview'
+    const savedPage = store.get('rclone-page', '')
+    state.page = PAGES.some((page) => page.id === hash)
+      ? hash
+      : (PAGES.some((page) => page.id === savedPage) ? savedPage : 'overview')
     renderNav()
     renderPageHead()
     renderPage()
@@ -2022,7 +2433,12 @@
     } catch { /* ignore */ }
     startStream()
     wrapLogLines()
+    setTimeout(() => document.documentElement.classList.add('theme-anim'), 150)
   }
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 860 && document.body.classList.contains('side-open')) setSideOpen(false)
+  })
 
   window.addEventListener('hashchange', () => {
     const page = String(location.hash || '').replace('#', '')
