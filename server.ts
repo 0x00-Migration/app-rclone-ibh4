@@ -1434,7 +1434,6 @@ async function enqueueSync(input: Partial<SyncInput>): Promise<Job> {
   const dstMeta = remoteMeta(normalized.dstRemote)
   const src = resolveInside(srcMeta.basePath, normalized.srcPath)
   const dst = resolveInside(dstMeta.basePath, normalized.dstPath)
-  mkdirSync(dst.abs, { recursive: true })
   const job: Job = {
     id: `job-${Date.now().toString(36)}-${++jobSeq}`,
     jobId: null,
@@ -1469,7 +1468,7 @@ async function startQueuedJob(job: Job): Promise<void> {
   const src = resolveInside(srcMeta.basePath, job.srcPath)
   const dst = resolveInside(dstMeta.basePath, job.dstPath)
   if (!existsSync(src.abs) || !statSync(src.abs).isDirectory()) throw new Error("源目录不存在")
-  mkdirSync(dst.abs, { recursive: true })
+  if (!job.dryRun) mkdirSync(dst.abs, { recursive: true })
   if (job.bwlimit) await rc("core/bwlimit", { rate: job.bwlimit })
   const method = job.mode === "copy" ? "sync/copy" : "sync/sync"
   const params: Record<string, unknown> = {

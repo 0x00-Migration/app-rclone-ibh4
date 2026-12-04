@@ -1267,7 +1267,7 @@
               '<datalist id="bw-options"><option value="off">不限速</option><option value="1M">1 MB/s</option><option value="5M">5 MB/s</option><option value="10M">10 MB/s</option></datalist></div>' +
             '<div class="field"><label>包含规则（include）</label><input name="include" value="' + esc(draft.include) + '" placeholder="*.jpg,*.png" autocomplete="off" /></div>' +
             '<div class="field"><label>排除规则（exclude）</label><input name="exclude" value="' + esc(draft.exclude) + '" placeholder="*.tmp,node_modules/**" autocomplete="off" /></div>' +
-            '<div class="full toolbar"><label class="check"><input type="checkbox" name="dryRun"' + (draft.dryRun ? ' checked' : '') + ' />试运行（只统计不写入）</label>' +
+            '<div class="full toolbar"><label class="check"><input type="checkbox" name="dryRun"' + (draft.dryRun ? ' checked' : '') + ' />试运行（只统计，不传输文件）</label>' +
               '<div class="spacer"></div>' +
               '<button type="button" class="btn small ghost" data-act="swap-sync">' + icon('swap') + '交换源与目标</button>' +
               '<button type="submit" class="btn primary">' + icon('play') + '开始同步</button></div>' +
